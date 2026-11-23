@@ -1,0 +1,5 @@
+payment_id,member_id,date,amount,currency,method,source,external_ref,check,new_expiry
+P0001,M0010,2026-12-04,40,GBP,card,form,,ok,2027-01-03
+P0002,M0011,2026-12-14,110,GBP,cash,form,,ok,2027-01-29
+P0003,M0013,2026-12-14,40,GBP,bank,form,,ok,2026-12-22
+P0004,M0012,2026-11-18,40,GBP,cash,form,,ok,2026-12-18

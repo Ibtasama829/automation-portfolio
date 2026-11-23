@@ -1,0 +1,6 @@
+member_id,name,phone,email,plan,start_date,expiry_date,status,consent,language,reminder_sent_for,expired_notice_sent_for,notes
+L0001,Ali Raza,+920000000011,ali.raza@example.com,Monthly,2026-11-17,2026-12-17,active,yes,ur,,,
+L0002,Ayesha Malik,+920000000012,ayesha.malik@example.com,Monthly,2026-11-14,2026-12-14,expired,yes,ur,,,
+L0003,Bilal Ahmed,+920000000013,bilal.ahmed@example.com,Monthly,2026-12-11,2027-01-10,active,yes,ur,,,
+L0004,Hina Shah,+920000000014,hina.shah@example.com,Monthly,2026-11-16,2026-12-16,active,yes,en,,,
+L0005,Usman Tariq,+920000000015,usman.tariq@example.com,Monthly,2026-11-09,2026-12-09,left,yes,ur,,,

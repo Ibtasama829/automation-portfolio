@@ -1,0 +1,16 @@
+key,value
+gym_name,Iron Oak Fitness
+currency,GBP
+timezone,Europe/London
+reminder_days,2
+channels,both
+default_language,en
+owner_name,Sam Doyle
+owner_whatsapp,+447700900001
+owner_email,owner@example.com
+operator_whatsapp,+447700900002
+operator_email,operator@example.com
+report_time,08:00
+stripe_enabled,yes
+test_mode,yes
+demo_today,2026-12-15

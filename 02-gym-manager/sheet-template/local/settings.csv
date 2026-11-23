@@ -1,0 +1,16 @@
+key,value
+gym_name,Shaheen Fitness Club
+currency,PKR
+timezone,Asia/Karachi
+reminder_days,2
+channels,whatsapp
+default_language,ur
+owner_name,Sam Doyle
+owner_whatsapp,+920000000001
+owner_email,owner@example.com
+operator_whatsapp,+920000000002
+operator_email,operator@example.com
+report_time,08:00
+stripe_enabled,no
+test_mode,yes
+demo_today,2026-12-15
