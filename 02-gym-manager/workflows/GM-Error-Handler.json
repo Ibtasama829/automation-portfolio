@@ -1,0 +1,283 @@
+{
+  "name": "GM Error Handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "5986e34f-383e-462f-822e-6a8a0e5d0913",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        224,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "906b7c84-fad9-8628-09c0-22fc338c4d8a",
+              "name": "sheet_id",
+              "value": "PASTE_IRON_OAK_SHEET_ID",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "4836bb4d-3e6c-4ce9-a840-74893be6629d",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.sheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Settings"
+        },
+        "options": {}
+      },
+      "id": "f4a9e5bd-f214-4330-9770-4861685cf21f",
+      "name": "Read Settings",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        672,
+        -160
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const clean = (s) => String(s === null || s === undefined ? \"\" : s).replace(/Bearer\\s+\\S+/g, \"Bearer [hidden]\").replace(/EAA[A-Za-z0-9]{10,}/g, \"[token]\").replace(/\\s+/g, \" \").slice(0, 300);\nconst errText = (j) => { const e = (j && j.error) || j || {}; const t = [e.message, e.description].filter(Boolean).join(\" | \"); return clean(t || JSON.stringify(j)); };\nconst settings = {};\nfor (const it of $input.all()) {\n  const k = String(it.json.key === undefined || it.json.key === null ? \"\" : it.json.key).trim();\n  if (k) settings[k] = String(it.json.value === undefined || it.json.value === null ? \"\" : it.json.value).trim();\n}\nconst t = $('Error Trigger').first().json;\nconst ex = t.execution || {};\nconst wf = (t.workflow && t.workflow.name) || \"unknown workflow\";\nconst err = ex.error || (t.trigger && t.trigger.error) || {};\nconst failedNode = ex.lastNodeExecuted || (err.node && err.node.name) || \"unknown node\";\nconst message = clean(err.message || \"no message\");\nconst url = ex.url || \"\";\nconst oneLine = (s) => String(s).replace(/\\s+/g, \" \").slice(0, 300);\nconst body = [\n  \"A Gym Manager workflow failed.\",\n  \"\",\n  \"Workflow: \" + wf,\n  \"Failed node: \" + failedNode,\n  \"Error: \" + message,\n  url ? \"Execution: \" + url : \"\",\n].filter((l, i, a) => l !== \"\" || i < 2).join(\"\\n\");\nreturn [{ json: {\n  operator_email: settings.operator_email || \"\",\n  time: new Date().toISOString(),\n  workflow: wf,\n  member_id: \"\",\n  action: \"error\",\n  channel: \"\",\n  result: \"failed\",\n  detail: oneLine(\"node: \" + failedNode + \" | \" + message),\n  subject: \"GM error \\u2014 \" + wf,\n  body: body,\n} }];"
+      },
+      "id": "809090d1-a445-4519-ac2c-f72cf725be87",
+      "name": "Build Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Config').first().json.sheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "time": "={{ $json.time }}",
+            "workflow": "={{ $json.workflow }}",
+            "member_id": "={{ $json.member_id }}",
+            "action": "={{ $json.action }}",
+            "channel": "={{ $json.channel }}",
+            "result": "={{ $json.result }}",
+            "detail": "={{ $json.detail }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "member_id",
+              "displayName": "member_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "channel",
+              "displayName": "channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "result",
+              "displayName": "result",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "detail",
+              "displayName": "detail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "5b95d545-6d41-43f2-9ae6-31068700d7b7",
+      "name": "Append Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1104,
+        -160
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Build Error').first().json.operator_email }}",
+        "subject": "=GM error — {{ $('Build Error').first().json.workflow }}",
+        "emailType": "text",
+        "message": "={{ $('Build Error').first().json.body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "31d3513d-a6ed-4382-a96b-b3941fe5c5ea",
+      "name": "Email Operator",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1328,
+        -160
+      ],
+      "webhookId": "37e0d01d-4800-450d-ba96-aef024ed231b",
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Read Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Settings": {
+      "main": [
+        [
+          {
+            "node": "Build Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Error": {
+      "main": [
+        [
+          {
+            "node": "Append Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Log": {
+      "main": [
+        [
+          {
+            "node": "Email Operator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "meta": {}
+}

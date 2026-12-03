@@ -1,0 +1,804 @@
+{
+  "name": "GM Test Send Message",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "6105fa3c-7299-4cdd-b069-3a22bf562ae8",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "906b7c84-fad9-8628-09c0-22fc338c4d8a",
+              "name": "sheet_id",
+              "value": "PASTE_IRON_OAK_SHEET_ID",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "70e07d42-6954-4dce-aa9f-304e754f05db",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "50a0c4c7-f829-b8c7-0320-23966f55c151",
+              "name": "workflow",
+              "value": "GM Test Send Message",
+              "type": "string"
+            },
+            {
+              "id": "67dd39b3-9695-dc01-8809-16eae2ab0fad",
+              "name": "sheet_id",
+              "value": "={{ $('Config').first().json.sheet_id }}",
+              "type": "string"
+            },
+            {
+              "id": "8367708b-bba6-ef01-eb09-f5d7bb53bd0d",
+              "name": "member_id",
+              "value": "M0001",
+              "type": "string"
+            },
+            {
+              "id": "e59befea-3360-fed0-48a0-eaab3dd67ba7",
+              "name": "name",
+              "value": "Oliver Bennett",
+              "type": "string"
+            },
+            {
+              "id": "b655b994-3b78-d289-7d54-38eced71ffaa",
+              "name": "phone",
+              "value": "+44 7700 900101",
+              "type": "string"
+            },
+            {
+              "id": "8d297b96-dd33-7ba2-057a-14ad926cba13",
+              "name": "email",
+              "value": "oliver.bennett@example.com",
+              "type": "string"
+            },
+            {
+              "id": "92d4a00b-fc58-1918-ae4e-1315c16bf5ed",
+              "name": "language",
+              "value": "en",
+              "type": "string"
+            },
+            {
+              "id": "0563e76c-6bfc-7aaf-72e8-78deb7fd2123",
+              "name": "template_base",
+              "value": "reminder",
+              "type": "string"
+            },
+            {
+              "id": "184e3fbf-34b1-d361-be2a-00654c3264dd",
+              "name": "vars",
+              "value": "={{ [\"Oliver\", \"Iron Oak Fitness\", \"17 Dec 2026\", \"40 GBP\", \"Please pay at the front desk.\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "60cb8159-53a1-ffc5-06b1-8394a34c2264",
+              "name": "email_subject",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ff1019fe-6075-4551-8686-ac79688e072e",
+      "name": "Case A - Oliver, WhatsApp + email (en)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        464,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a672a5b0-a01d-a092-6b6b-590a8536af91",
+              "name": "workflow",
+              "value": "GM Test Send Message",
+              "type": "string"
+            },
+            {
+              "id": "db7af3e3-3c1c-4e7e-1992-8b41057eafa9",
+              "name": "sheet_id",
+              "value": "={{ $('Config').first().json.sheet_id }}",
+              "type": "string"
+            },
+            {
+              "id": "287b9803-3be2-1889-756a-ae4b8906c788",
+              "name": "member_id",
+              "value": "M0015",
+              "type": "string"
+            },
+            {
+              "id": "3198da78-588f-658d-380d-92d2d563ec52",
+              "name": "name",
+              "value": "Zara Khan",
+              "type": "string"
+            },
+            {
+              "id": "29b67b85-c0ea-d6af-802b-acc5899c5261",
+              "name": "phone",
+              "value": "+92 000 0000015",
+              "type": "string"
+            },
+            {
+              "id": "fd328f34-1608-8b29-3274-e7f9b677a89a",
+              "name": "email",
+              "value": "zara.khan@example.com",
+              "type": "string"
+            },
+            {
+              "id": "90e5db17-b848-685d-406f-cc83ae1cca56",
+              "name": "language",
+              "value": "ur",
+              "type": "string"
+            },
+            {
+              "id": "1e2c62d3-0e51-c988-3d92-6d7d5b625189",
+              "name": "template_base",
+              "value": "reminder",
+              "type": "string"
+            },
+            {
+              "id": "7f7579a1-c37c-fbe3-863e-7995fd7c9f4f",
+              "name": "vars",
+              "value": "={{ [\"Zara\", \"Iron Oak Fitness\", \"17 Dec 2026\", \"40 GBP\", \"Fee front desk par jama karwayein.\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "77a697fe-d582-3053-be0f-dd96e353a0d8",
+              "name": "email_subject",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f56aaf18-4234-4e2e-8f4e-646f2b1aea90",
+      "name": "Case B - Zara, Roman Urdu (ur)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        464,
+        144
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a4e6f550-14b9-0bca-a460-dffe972e8733",
+              "name": "workflow",
+              "value": "GM Test Send Message",
+              "type": "string"
+            },
+            {
+              "id": "f03e70d2-221c-e252-4592-b2832e7996bf",
+              "name": "sheet_id",
+              "value": "={{ $('Config').first().json.sheet_id }}",
+              "type": "string"
+            },
+            {
+              "id": "127db670-c03b-e02c-e44f-e7e5320d2977",
+              "name": "member_id",
+              "value": "M9001",
+              "type": "string"
+            },
+            {
+              "id": "f46b690b-575f-20cf-975f-3570c58dc3c6",
+              "name": "name",
+              "value": "Test Phone",
+              "type": "string"
+            },
+            {
+              "id": "582173ef-81d8-aff0-3c7b-542423ab72e5",
+              "name": "phone",
+              "value": "07700 900123",
+              "type": "string"
+            },
+            {
+              "id": "73f70a04-507f-ec8f-e00c-e0b9bddb0a06",
+              "name": "email",
+              "value": "test.phone@example.com",
+              "type": "string"
+            },
+            {
+              "id": "18cc8f99-1758-2901-1fff-1e2c9c8237d4",
+              "name": "language",
+              "value": "en",
+              "type": "string"
+            },
+            {
+              "id": "3a4f676c-33f3-1bd5-eaeb-f0859245a049",
+              "name": "template_base",
+              "value": "reminder",
+              "type": "string"
+            },
+            {
+              "id": "97edd65f-e592-cce9-c7f3-7dd292d2aa95",
+              "name": "vars",
+              "value": "={{ [\"Test\", \"Iron Oak Fitness\", \"17 Dec 2026\", \"40 GBP\", \"Please pay at the front desk.\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "08b9a0dd-a64b-cc3c-b65d-c5d1504ef1e8",
+              "name": "email_subject",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "16df37e6-ea02-4d7d-8408-43d261505cc3",
+      "name": "Case C - invalid phone 07700 900123",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        464,
+        304
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9f4730e6-9768-beb3-e33c-703697a81eef",
+              "name": "workflow",
+              "value": "GM Test Send Message",
+              "type": "string"
+            },
+            {
+              "id": "d2898067-0c00-58a5-4584-a8e201a8f79d",
+              "name": "sheet_id",
+              "value": "={{ $('Config').first().json.sheet_id }}",
+              "type": "string"
+            },
+            {
+              "id": "fe352805-cf9f-4dcb-3ce9-6e462fd94bca",
+              "name": "member_id",
+              "value": "M0001",
+              "type": "string"
+            },
+            {
+              "id": "2711deb6-2cc1-b00e-3a9a-a74829e18f81",
+              "name": "name",
+              "value": "Oliver Bennett",
+              "type": "string"
+            },
+            {
+              "id": "6803f9be-9724-92dd-b7a1-4fdf278991c0",
+              "name": "phone",
+              "value": "+44 7700 900101",
+              "type": "string"
+            },
+            {
+              "id": "24eb732f-3bc1-18b0-8fa6-4598832f55da",
+              "name": "email",
+              "value": "oliver.bennett@example.com",
+              "type": "string"
+            },
+            {
+              "id": "42f2a9ad-6e9c-67e4-b398-2317ecd4b0d5",
+              "name": "language",
+              "value": "en",
+              "type": "string"
+            },
+            {
+              "id": "a0db5756-a776-ad8f-ebff-d87991961767",
+              "name": "template_base",
+              "value": "reminder",
+              "type": "string"
+            },
+            {
+              "id": "83c48d20-7d59-b0bb-6ace-3b3db3bc34ab",
+              "name": "vars",
+              "value": "={{ [\"Oliver\", \"Iron Oak Fitness\", \"17 Dec 2026\", \"40 GBP\", \"Please pay at the front desk.\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "89c567bf-4882-3302-dbca-69a53a703c76",
+              "name": "email_subject",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "573e2118-78da-4031-a251-672652a83b09",
+      "name": "Case D - same input as A (channels = whatsapp, unlisted operator number)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        464,
+        448
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5e2779d6-52f6-edb0-0a83-a93e3ffb1d70",
+              "name": "workflow",
+              "value": "GM Test Send Message",
+              "type": "string"
+            },
+            {
+              "id": "fe8fbb0c-3971-7422-5199-667b26b50919",
+              "name": "sheet_id",
+              "value": "={{ $('Config').first().json.sheet_id }}",
+              "type": "string"
+            },
+            {
+              "id": "563630a7-c0b4-d5ce-c1fd-ed2b8c871a64",
+              "name": "member_id",
+              "value": "M0017",
+              "type": "string"
+            },
+            {
+              "id": "cc786e98-5ac9-d128-70db-937e5e9e0bd5",
+              "name": "name",
+              "value": "Lily Adams",
+              "type": "string"
+            },
+            {
+              "id": "35b19474-6dd0-8720-07e8-8ae3039993e7",
+              "name": "phone",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "8f03d854-73f6-de5d-39f5-64abb91c800f",
+              "name": "email",
+              "value": "lily.adams@example.com",
+              "type": "string"
+            },
+            {
+              "id": "a46e3777-02b4-082d-5f7a-280d02aeaf16",
+              "name": "language",
+              "value": "en",
+              "type": "string"
+            },
+            {
+              "id": "f914f890-96ec-e418-7866-d0051bb060e0",
+              "name": "template_base",
+              "value": "reminder",
+              "type": "string"
+            },
+            {
+              "id": "f8dbcac0-7d07-d434-e99d-d66a5c3dca4f",
+              "name": "vars",
+              "value": "={{ [\"Lily\", \"Iron Oak Fitness\", \"17 Dec 2026\", \"40 GBP\", \"Please pay at the front desk.\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "f2bbf904-0a00-4d87-68bb-2d9839a2e2c3",
+              "name": "email_subject",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "14d6e840-8ed6-4d5d-9c18-a6a9ed587a28",
+      "name": "Case E - Lily, no phone",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        464,
+        608
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c4945838-0235-8081-9b19-7a765903b1f2",
+              "name": "workflow",
+              "value": "GM Test Send Message",
+              "type": "string"
+            },
+            {
+              "id": "0b6a14ad-f6d6-bc71-9c3e-50599e52a21d",
+              "name": "sheet_id",
+              "value": "bad-sheet-id",
+              "type": "string"
+            },
+            {
+              "id": "c881a745-a654-ae89-361b-ccb240fcfd1a",
+              "name": "member_id",
+              "value": "M0001",
+              "type": "string"
+            },
+            {
+              "id": "66ef126f-789b-0983-e127-ba2eae7057b8",
+              "name": "name",
+              "value": "Oliver Bennett",
+              "type": "string"
+            },
+            {
+              "id": "91c14053-3819-990a-8582-d6852e37fe53",
+              "name": "phone",
+              "value": "+44 7700 900101",
+              "type": "string"
+            },
+            {
+              "id": "f996ee64-f316-a5bb-a816-9a1fab9e7987",
+              "name": "email",
+              "value": "oliver.bennett@example.com",
+              "type": "string"
+            },
+            {
+              "id": "bd2dcecc-c285-7a95-89fd-fe2aa397c130",
+              "name": "language",
+              "value": "en",
+              "type": "string"
+            },
+            {
+              "id": "4fd26b59-a365-c62b-b205-3bac02650403",
+              "name": "template_base",
+              "value": "reminder",
+              "type": "string"
+            },
+            {
+              "id": "acb2a163-2f1e-4815-a832-b910aae7ab2f",
+              "name": "vars",
+              "value": "={{ [\"Oliver\", \"Iron Oak Fitness\", \"17 Dec 2026\", \"40 GBP\", \"Please pay at the front desk.\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "91e76c9d-0b75-aa6e-7907-49aac848671c",
+              "name": "email_subject",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d1f29bb3-dccb-400c-ad22-6a8d9f25c7e8",
+      "name": "Case F - bad sheet id (error test)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        464,
+        752
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "69d7e402-9f3b-13dd-0f65-c9c59bae6550",
+              "leftValue": "={{ $json.member_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "be4e5404-b786-4070-aa6b-cbfc31e52f2c",
+      "name": "Keep Enabled Case",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "GM Send Message"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "workflow": "={{ $json.workflow }}",
+            "sheet_id": "={{ $json.sheet_id }}",
+            "member_id": "={{ $json.member_id }}",
+            "name": "={{ $json.name }}",
+            "phone": "={{ $json.phone }}",
+            "email": "={{ $json.email}}",
+            "language": "={{ $json.language }}",
+            "template_base": "={{ $json.template_base }}",
+            "vars": "={{ $json.vars }}",
+            "email_subject": "={{ $json.email_subject }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "sheet_id",
+              "displayName": "sheet_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "member_id",
+              "displayName": "member_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "language",
+              "displayName": "language",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "template_base",
+              "displayName": "template_base",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "vars",
+              "displayName": "vars",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "array"
+            },
+            {
+              "id": "email_subject",
+              "displayName": "email_subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "4e362f5f-b6c4-4d69-8b9c-fd9b65e79667",
+      "name": "Execute GM Send Message",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        960,
+        304
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Case A - Oliver, WhatsApp + email (en)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Case B - Zara, Roman Urdu (ur)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Case C - invalid phone 07700 900123",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Case D - same input as A (channels = whatsapp, unlisted operator number)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Case E - Lily, no phone",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Case F - bad sheet id (error test)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Case A - Oliver, WhatsApp + email (en)": {
+      "main": [
+        [
+          {
+            "node": "Keep Enabled Case",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Case B - Zara, Roman Urdu (ur)": {
+      "main": [
+        [
+          {
+            "node": "Keep Enabled Case",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Case C - invalid phone 07700 900123": {
+      "main": [
+        [
+          {
+            "node": "Keep Enabled Case",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Case D - same input as A (channels = whatsapp, unlisted operator number)": {
+      "main": [
+        [
+          {
+            "node": "Keep Enabled Case",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Case E - Lily, no phone": {
+      "main": [
+        [
+          {
+            "node": "Keep Enabled Case",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Case F - bad sheet id (error test)": {
+      "main": [
+        [
+          {
+            "node": "Keep Enabled Case",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep Enabled Case": {
+      "main": [
+        [
+          {
+            "node": "Execute GM Send Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "PASTE_GM_ERROR_HANDLER_WORKFLOW_ID",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "meta": {}
+}
