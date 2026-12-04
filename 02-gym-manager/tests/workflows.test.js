@@ -231,7 +231,7 @@ const MEMBER_A = { workflow: "t", member_id: "M0001", name: "Oliver Bennett", ph
 function runNode(nodeName, wfName, fakes) {
   const { wf } = load(wfName);
   const code = wf.nodes.find((n) => n.name === nodeName).parameters.jsCode;
-  const lookup = (name) => ({ first: () => ({ json: fakes.nodes[name] }) });
+  const lookup = (name) => ({ first: () => ({ json: fakes.nodes[name] }), all: () => (fakes.nodes[name] === undefined ? [] : [{ json: fakes.nodes[name] }]) });
   const out = new Function("$", "$input", code)(lookup, { all: () => (fakes.items || []).map((json) => ({ json })), first: () => ({ json: (fakes.items || [])[0] }) });
   return out.map((o) => o.json);
 }
@@ -346,4 +346,269 @@ test("phone check: real-looking phone is caught, UUID is ignored", () => {
   assert.deepEqual(unexpectedPhones("ae83baff-2a19-4871-8235-d2a3b3875530"), []);
   assert.deepEqual(unexpectedPhones("37e0d01d-4800-450d-ba96-aef024ed231b"), []);
   assert.equal(unexpectedPhones("id ae83baff-2a19-4871-8235-d2a3b3875530 phone +92 300 1234567").length, 1);
+});
+
+// ---------- Task 7.4b: robustness tests ----------
+// Like runNode, but a node may be an array (several items) and a missing node gives no items.
+function runNode2(nodeName, wfName, fakes) {
+  const { wf } = load(wfName);
+  const code = wf.nodes.find((n) => n.name === nodeName).parameters.jsCode;
+  const lookup = (name) => {
+    const v = fakes.nodes[name];
+    const arr = v === undefined ? [] : Array.isArray(v) ? v : [v];
+    return { first: () => (arr.length ? { json: arr[0] } : { json: undefined }), all: () => arr.map((json) => ({ json })) };
+  };
+  const items = fakes.items || [];
+  const out = new Function("$", "$input", code)(lookup, { all: () => items.map((json) => ({ json })), first: () => ({ json: items[0] }) });
+  return out.map((o) => o.json);
+}
+const TRIGGER = "When Executed by Another Workflow";
+function plan2(input, overrides, opts) {
+  const s = Object.assign({}, BASE_SETTINGS, overrides || {});
+  for (const k of (opts && opts.drop) || []) delete s[k];
+  const items = Object.entries(s).map(([key, value]) => ({ key, value }));
+  const trig = (opts && opts.trigger) || [input];
+  return runNode2("Build Plan", FILES.send, { nodes: { Config: input, [TRIGGER]: trig }, items })[0];
+}
+// Template texts from messages.md, keyed like TEXTS in the workflow ("reminder_en").
+function messageTexts() {
+  const re = /### \d+\. `gym_([a-z_]+)`[^\n]*\n\n```\n([^\n]+)\n```/g;
+  const out = {};
+  let m;
+  while ((m = re.exec(MESSAGES))) out[m[1]] = m[2];
+  return out;
+}
+const VARS = {
+  welcome: ["Oliver", "Iron Oak Fitness", "Monthly", "17 Dec 2026"],
+  reminder: REM_EN,
+  expired: ["Oliver", "Iron Oak Fitness", "10 Dec 2026"],
+  payment: ["Oliver", "40 GBP", "Monthly", "17 Jan 2027"],
+  owner_report: ["Sam", "30", "4", "2"],
+};
+const NEEDED = { welcome: 4, reminder: 5, expired: 3, payment: 4, owner_report: 4 };
+const EXPECTED_SUBJECT = {
+  welcome_en: "Welcome to Iron Oak Fitness",
+  welcome_ur: "Iron Oak Fitness mein khush aamdeed",
+  reminder_en: "Your Iron Oak Fitness membership ends on 10 Dec 2026",
+  reminder_ur: "Aap ki Iron Oak Fitness membership 10 Dec 2026 ko khatam ho rahi hai",
+  expired_en: "Your Iron Oak Fitness membership has ended",
+  expired_ur: "Aap ki Iron Oak Fitness membership khatam ho gayi hai",
+  payment_en: "Payment received \u2014 Iron Oak Fitness",
+  payment_ur: "Payment mil gayi \u2014 Iron Oak Fitness",
+  owner_report_en: "Morning report \u2014 Iron Oak Fitness \u2014 2026-12-15",
+};
+
+for (const base of Object.keys(NEEDED)) {
+  for (const lang of base === "owner_report" ? ["en"] : ["en", "ur"]) {
+    for (const mode of ["yes", "no"]) {
+      test("Build Plan table: " + base + " " + lang + " test_mode=" + mode, () => {
+        const vars = VARS[base].slice();
+        if (base === "reminder") vars[2] = "10 Dec 2026";
+        const input = Object.assign({}, MEMBER_A, { template_base: base, language: lang, vars: vars });
+        const p = plan2(input, { test_mode: mode });
+        const key = base + "_" + lang;
+        const tmpl = p.wa.payload.template;
+        assert.equal(p.wa.template, "gym_" + key);
+        assert.equal(tmpl.name, "gym_" + key);
+        assert.equal(tmpl.language.code, lang);
+        assert.equal(tmpl.components[0].parameters.length, NEEDED[base]);
+        assert.equal(p.mail.subject, EXPECTED_SUBJECT[key]);
+        const prefix = mode === "yes" ? "[TEST to: Oliver Bennett] " : "";
+        const text = messageTexts()[key].replace(/\{\{(\d+)\}\}/g, (m, n) => vars[Number(n) - 1]);
+        assert.equal(p.mail.body, prefix + text);
+        assert.equal(p.wa.payload.to, mode === "yes" ? "447700900999" : "447700900101");
+        assert.equal(p.mail.primaryTo, mode === "yes" ? "operator@example.com" : "oliver.bennett@example.com");
+        assert.equal(p.wa.testNote, mode === "yes" ? " (test, meant for Oliver Bennett)" : "");
+      });
+    }
+  }
+}
+
+test("Build Plan throws: unknown template_base", () => {
+  assert.throws(() => plan2(Object.assign({}, MEMBER_A, { template_base: "bogus" })), /Unknown template_base/);
+});
+test("Build Plan throws: wrong vars count (too few and too many)", () => {
+  assert.throws(() => plan2(Object.assign({}, MEMBER_A, { vars: ["a", "b"] })), (e) => e.message === "gym_reminder_en needs 5 values in vars, got 2");
+  assert.throws(() => plan2(Object.assign({}, MEMBER_A, { vars: REM_EN.concat(["extra"]) })), (e) => e.message === "gym_reminder_en needs 5 values in vars, got 6");
+  assert.throws(() => plan2(Object.assign({}, MEMBER_A, { vars: undefined })), (e) => e.message === "gym_reminder_en needs 5 values in vars, got 0");
+});
+test("Build Plan throws: vars is a string that is not JSON", () => {
+  assert.throws(() => plan2(Object.assign({}, MEMBER_A, { vars: "Oliver, Iron Oak" })), (e) => e.message === "vars must be a JSON list of texts");
+  assert.throws(() => plan2(Object.assign({}, MEMBER_A, { vars: "{\"a\":1}" })), (e) => e.message === "vars must be a JSON list of texts");
+});
+test("Build Plan accepts vars as a JSON string list", () => {
+  const p = plan2(Object.assign({}, MEMBER_A, { vars: JSON.stringify(REM_EN) }));
+  assert.equal(p.wa.payload.template.components[0].parameters.length, 5);
+});
+test("Build Plan throws: more than one input item", () => {
+  assert.throws(() => plan2(MEMBER_A, {}, { trigger: [MEMBER_A, MEMBER_A] }), (e) => e.message === 'GM Send Message handles one member per call; set the caller\'s Execute Workflow mode to "Run once for each item"');
+});
+test("Build Plan guard uses the real trigger node name", () => {
+  const { wf } = load(FILES.send);
+  assert.ok(wf.nodes.some((n) => n.name === TRIGGER && n.type === "n8n-nodes-base.executeWorkflowTrigger"));
+  assert.ok(wf.nodes.find((n) => n.name === "Build Plan").parameters.jsCode.includes("$('" + TRIGGER + "').all()"));
+});
+test("Build Plan throws: empty Settings (no channels key)", () => {
+  const msg = "Settings tab is empty or has no 'channels' key";
+  assert.throws(() => plan2(MEMBER_A, {}, { drop: Object.keys(BASE_SETTINGS) }), (e) => e.message === msg);
+  assert.throws(() => plan2(MEMBER_A, {}, { drop: ["channels"] }), (e) => e.message === msg);
+});
+test("Build Plan: an empty vars value is allowed and newlines become one space", () => {
+  const p = plan2(Object.assign({}, MEMBER_A, { vars: ["Oli\nver", "Iron\r\n\r\nOak", "", "40 GBP", "Line1 \n Line2"] }));
+  const params = p.wa.payload.template.components[0].parameters.map((x) => x.text);
+  assert.deepEqual(params, ["Oli ver", "Iron Oak", "", "40 GBP", "Line1 Line2"]);
+  assert.ok(!p.mail.body.includes("\n"), "no newline from vars in the body");
+});
+test("Send Message Read Settings: alwaysOutputData, still stops on error; Build Plan glue only", () => {
+  const { wf } = load(FILES.send);
+  const read = wf.nodes.find((n) => n.name === "Read Settings");
+  assert.equal(read.alwaysOutputData, true);
+  assert.equal(read.onError, undefined);
+  for (const n of wf.nodes) if (n.name !== "Read Settings") assert.notEqual(n.alwaysOutputData, true, n.name);
+});
+
+// Decide Email, table-driven
+const DECIDE_PLAN = (channels, fallback) => ({
+  mail: { wantsEmail: channels === "email" || channels === "both", primaryTo: "operator@example.com", fallbackTo: fallback, subject: "s", body: "b" },
+});
+const DECIDE_CASES = [
+  { name: "both + sent", ch: "both", wa: "sent", mail: { send: true, to: "operator@example.com", kind: "email", applicable: true, note: "" } },
+  { name: "both + failed", ch: "both", wa: "failed", mail: { send: true, to: "operator@example.com", kind: "email", applicable: true, note: "" } },
+  { name: "whatsapp + sent", ch: "whatsapp", wa: "sent", mail: { send: false, to: null, kind: "", applicable: false, note: "" } },
+  { name: "whatsapp + failed", ch: "whatsapp", wa: "failed", mail: { send: true, to: "operator@example.com", kind: "fallback", applicable: true, note: "fallback after whatsapp failed" } },
+  { name: "whatsapp + skipped", ch: "whatsapp", wa: "skipped", mail: { send: true, to: "operator@example.com", kind: "fallback", applicable: true, note: "fallback after whatsapp skipped" } },
+  { name: "whatsapp + failed, no fallback address", ch: "whatsapp", wa: "failed", fb: "", mail: { send: false, to: null, kind: "", applicable: false, note: "" } },
+  { name: "email only", ch: "email", wa: "skipped", mail: { send: true, to: "operator@example.com", kind: "email", applicable: true, note: "" } },
+];
+for (const c of DECIDE_CASES) {
+  test("Decide Email: " + c.name, () => {
+    const fb = c.fb === undefined ? "operator@example.com" : c.fb;
+    const r = runNode2("Decide Email", FILES.send, { nodes: { "Build Plan": DECIDE_PLAN(c.ch, fb) }, items: [{ wa_status: c.wa, wa_detail: "d" }] })[0];
+    assert.deepEqual(r.mail, c.mail);
+    assert.equal(r.wa_status, c.wa);
+  });
+}
+
+// Build Log Rows
+function logRows(waApplicable, waStatus, mail, emailStatus) {
+  const plan = { input: { workflow: "w", member_id: "M1", template_base: "reminder" }, wa: { applicable: waApplicable } };
+  const d = { wa_status: waStatus, wa_detail: "wd", mail: mail };
+  return runNode2("Build Log Rows", FILES.send, { nodes: { "Build Plan": plan, "Decide Email": d }, items: [{ email_status: emailStatus, email_detail: "ed" }] });
+}
+test("Build Log Rows: each Decide Email case gives the right rows and results", () => {
+  for (const c of DECIDE_CASES) {
+    const rows = logRows(c.ch !== "email", c.wa, c.mail, c.mail.applicable ? "sent" : "skipped");
+    const expectedRows = (c.ch !== "email" ? 1 : 0) + (c.mail.applicable ? 1 : 0);
+    assert.equal(rows.length, expectedRows, c.name);
+    if (c.ch === "email") assert.ok(!rows.some((r) => r.channel === "whatsapp"), c.name + ": no WhatsApp row");
+    else assert.equal(rows[0].channel, "whatsapp");
+    for (const r of rows) {
+      assert.deepEqual(Object.keys(r).filter((k) => k !== "_out").sort(), ["action", "channel", "detail", "member_id", "result", "time", "workflow"]);
+      assert.equal(r.action, "reminder");
+      assert.equal(r.member_id, "M1");
+    }
+    assert.deepEqual(rows[0]._out, { whatsapp: c.ch !== "email" ? c.wa : "skipped", email: c.mail.applicable ? "sent" : "skipped" }, c.name);
+  }
+});
+test("Build Log Rows: no channel enabled gives none / skipped / no channel enabled in Settings", () => {
+  const rows = logRows(false, "skipped", { applicable: false }, "skipped");
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].channel, "none");
+  assert.equal(rows[0].result, "skipped");
+  assert.equal(rows[0].detail, "no channel enabled in Settings");
+  assert.deepEqual(rows[0]._out, { whatsapp: "skipped", email: "skipped" });
+});
+test("Return Result returns the _out shape of the first log row", () => {
+  const rows = logRows(true, "sent", { applicable: true }, "failed");
+  const out = runNode2("Return Result", FILES.send, { nodes: { "Build Log Rows": rows }, items: [{}] });
+  assert.deepEqual(out, [{ whatsapp: "sent", email: "failed" }]);
+});
+
+// errText (duplicated in three nodes)
+function getErrText(nodeName, wfName) {
+  const { wf } = load(wfName);
+  const lines = wf.nodes.find((n) => n.name === nodeName).parameters.jsCode.split("\n");
+  const clean = lines.find((l) => l.startsWith("const clean = "));
+  const err = lines.find((l) => l.startsWith("const errText = "));
+  assert.ok(clean && err, nodeName + " has clean and errText");
+  return { src: err, fn: new Function(clean + "\n" + err + "\nreturn errText;")() };
+}
+const ERRTEXT_NODES = [["WhatsApp Failed", FILES.send], ["Email Failed", FILES.send], ["Build Error", FILES.error]];
+test("errText: the three copies are identical", () => {
+  const srcs = ERRTEXT_NODES.map(([n, f]) => getErrText(n, f).src);
+  assert.equal(srcs[1], srcs[0]);
+  assert.equal(srcs[2], srcs[0]);
+});
+for (const [node, file] of ERRTEXT_NODES) {
+  test("errText (" + node + "): string error is used as is; no JSON, no address", () => {
+    const { fn } = getErrText(node, file);
+    const item = { error: 'The credential "Gmail account" needs to be reconnected. (item 0)', wa_status: "sent", mail: { to: "someone@example.com" } };
+    assert.equal(fn(item), 'The credential "Gmail account" needs to be reconnected. (item 0)');
+    assert.ok(!fn(item).includes("@") && !fn(item).includes("{") && !fn(item).includes("wa_status"));
+  });
+  test("errText (" + node + "): object error joins message and description", () => {
+    const { fn } = getErrText(node, file);
+    assert.equal(fn({ error: { message: "Bad request", description: "Invalid parameter" } }), "Bad request | Invalid parameter");
+    assert.equal(fn({ error: { message: "Only message" } }), "Only message");
+    assert.equal(fn({ message: "Top level", description: "d" }), "Top level | d");
+  });
+  test("errText (" + node + "): falls back to JSON only when nothing else exists", () => {
+    const { fn } = getErrText(node, file);
+    assert.equal(fn({ foo: 1 }), '{"foo":1}');
+    assert.equal(fn({ error: "" , foo: 1 }), '{"error":"","foo":1}');
+  });
+  test("errText (" + node + "): masks tokens and caps at 300", () => {
+    const { fn } = getErrText(node, file);
+    assert.equal(fn({ error: "Auth failed Bearer xyz now" }), "Auth failed Bearer [hidden] now");
+    assert.equal(fn({ error: { message: "bad EAAabcdefghijklmnop end" } }), "bad [token] end");
+    assert.equal(fn({ error: "x".repeat(500) }).length, 300);
+    assert.equal(fn({ error: { message: "y".repeat(500) } }).length, 300);
+  });
+}
+
+// Error Handler
+const ERR_TRIGGER = { workflow: { name: "GM Send Message" }, execution: { lastNodeExecuted: "Send Email", url: "http://localhost:5678/workflow/1/executions/2", error: { message: "Boom" } } };
+const NOTE = "Note: Settings could not be read, sent to the fallback address.";
+function buildError(cfg, items) {
+  return runNode2("Build Error", FILES.error, { nodes: { "Error Trigger": ERR_TRIGGER, Config: cfg }, items })[0];
+}
+test("GM Error Handler Config: sheet_id and fallback_operator_email placeholders, exactly", () => {
+  const { wf } = load(FILES.error);
+  const a = wf.nodes.find((n) => n.name === "Config").parameters.assignments.assignments;
+  assert.equal(a.length, 2);
+  assert.equal(a.find((x) => x.name === "sheet_id").value, "PASTE_IRON_OAK_SHEET_ID");
+  assert.equal(a.find((x) => x.name === "fallback_operator_email").value, "PASTE_OPERATOR_EMAIL");
+  assert.equal(a.find((x) => x.name === "fallback_operator_email").type, "string");
+});
+test("GM Error Handler Read Settings: continueRegularOutput + alwaysOutputData", () => {
+  const { wf } = load(FILES.error);
+  const read = wf.nodes.find((n) => n.name === "Read Settings");
+  assert.equal(read.onError, "continueRegularOutput");
+  assert.equal(read.alwaysOutputData, true);
+  assert.equal(wf.nodes.find((n) => n.name === "Append Log").onError, "continueRegularOutput");
+});
+test("Build Error: Settings read fine, uses Settings address and no note", () => {
+  const r = buildError({ fallback_operator_email: "fallback@example.com" }, [{ key: "operator_email", value: "operator@example.com" }]);
+  assert.equal(r.operator_email, "operator@example.com");
+  assert.ok(!r.body.includes(NOTE));
+});
+test("Build Error: empty Settings with the fallback set uses the fallback and adds the note", () => {
+  for (const items of [[], [{}], [{ error: "Sheet not found" }]]) {
+    const r = buildError({ fallback_operator_email: "fallback@example.com" }, items);
+    assert.equal(r.operator_email, "fallback@example.com");
+    assert.ok(r.body.split("\n").includes(NOTE), r.body);
+    assert.equal(r.action, "error");
+    assert.ok(r.body.includes("Workflow: GM Send Message") && r.body.includes("Failed node: Send Email") && r.body.includes("Error: Boom"));
+  }
+});
+test("Build Error: throws when neither address is usable", () => {
+  const msg = "GM Error Handler: no operator email (Settings unreadable and fallback_operator_email not set)";
+  for (const fb of [undefined, "", "  ", "PASTE_OPERATOR_EMAIL"]) {
+    assert.throws(() => buildError({ fallback_operator_email: fb }, []), (e) => e.message === msg, String(fb));
+  }
+  assert.throws(() => buildError({ fallback_operator_email: "PASTE_OPERATOR_EMAIL" }, [{ key: "operator_email", value: "" }]), (e) => e.message === msg);
+});
+test("Build Error: a Settings address wins over the placeholder fallback", () => {
+  const r = buildError({ fallback_operator_email: "PASTE_OPERATOR_EMAIL" }, [{ key: "operator_email", value: "operator@example.com" }]);
+  assert.equal(r.operator_email, "operator@example.com");
 });

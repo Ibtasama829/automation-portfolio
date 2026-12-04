@@ -3,13 +3,13 @@
   "nodes": [
     {
       "parameters": {},
-      "id": "5986e34f-383e-462f-822e-6a8a0e5d0913",
+      "id": "d5f734ff-7886-4cea-9f40-7fddb90bd0aa",
       "name": "Error Trigger",
       "type": "n8n-nodes-base.errorTrigger",
       "typeVersion": 1,
       "position": [
-        224,
-        -160
+        336,
+        -560
       ]
     },
     {
@@ -21,19 +21,25 @@
               "name": "sheet_id",
               "value": "PASTE_IRON_OAK_SHEET_ID",
               "type": "string"
+            },
+            {
+              "id": "b3f1c2d4-7a65-4e0b-9c18-2d5e6f708192",
+              "name": "fallback_operator_email",
+              "value": "PASTE_OPERATOR_EMAIL",
+              "type": "string"
             }
           ]
         },
         "includeOtherFields": true,
         "options": {}
       },
-      "id": "4836bb4d-3e6c-4ce9-a840-74893be6629d",
+      "id": "63cbc7db-da72-4de0-9186-8657c3798731",
       "name": "Config",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        448,
-        -160
+        560,
+        -560
       ]
     },
     {
@@ -50,31 +56,33 @@
         },
         "options": {}
       },
-      "id": "f4a9e5bd-f214-4330-9770-4861685cf21f",
+      "id": "44aca026-ea94-46af-a756-8f4ee43bf52a",
       "name": "Read Settings",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        672,
-        -160
+        784,
+        -560
       ],
+      "alwaysOutputData": true,
       "credentials": {
         "googleSheetsOAuth2Api": {
           "name": "Google Sheets account"
         }
-      }
+      },
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
-        "jsCode": "const clean = (s) => String(s === null || s === undefined ? \"\" : s).replace(/Bearer\\s+\\S+/g, \"Bearer [hidden]\").replace(/EAA[A-Za-z0-9]{10,}/g, \"[token]\").replace(/\\s+/g, \" \").slice(0, 300);\nconst errText = (j) => { const e = (j && j.error) || j || {}; const t = [e.message, e.description].filter(Boolean).join(\" | \"); return clean(t || JSON.stringify(j)); };\nconst settings = {};\nfor (const it of $input.all()) {\n  const k = String(it.json.key === undefined || it.json.key === null ? \"\" : it.json.key).trim();\n  if (k) settings[k] = String(it.json.value === undefined || it.json.value === null ? \"\" : it.json.value).trim();\n}\nconst t = $('Error Trigger').first().json;\nconst ex = t.execution || {};\nconst wf = (t.workflow && t.workflow.name) || \"unknown workflow\";\nconst err = ex.error || (t.trigger && t.trigger.error) || {};\nconst failedNode = ex.lastNodeExecuted || (err.node && err.node.name) || \"unknown node\";\nconst message = clean(err.message || \"no message\");\nconst url = ex.url || \"\";\nconst oneLine = (s) => String(s).replace(/\\s+/g, \" \").slice(0, 300);\nconst body = [\n  \"A Gym Manager workflow failed.\",\n  \"\",\n  \"Workflow: \" + wf,\n  \"Failed node: \" + failedNode,\n  \"Error: \" + message,\n  url ? \"Execution: \" + url : \"\",\n].filter((l, i, a) => l !== \"\" || i < 2).join(\"\\n\");\nreturn [{ json: {\n  operator_email: settings.operator_email || \"\",\n  time: new Date().toISOString(),\n  workflow: wf,\n  member_id: \"\",\n  action: \"error\",\n  channel: \"\",\n  result: \"failed\",\n  detail: oneLine(\"node: \" + failedNode + \" | \" + message),\n  subject: \"GM error \\u2014 \" + wf,\n  body: body,\n} }];"
+        "jsCode": "const clean = (s) => String(s === null || s === undefined ? \"\" : s).replace(/Bearer\\s+\\S+/g, \"Bearer [hidden]\").replace(/EAA[A-Za-z0-9]{10,}/g, \"[token]\").replace(/\\s+/g, \" \").slice(0, 300);\nconst errText = (j) => { const raw = j && j.error; const e = raw || j || {}; const t = typeof raw === \"string\" ? raw : [e.message, e.description].filter(Boolean).join(\" | \"); return clean(t || JSON.stringify(j)); };\nconst settings = {};\nfor (const it of $input.all()) {\n  const k = String(it.json.key === undefined || it.json.key === null ? \"\" : it.json.key).trim();\n  if (k) settings[k] = String(it.json.value === undefined || it.json.value === null ? \"\" : it.json.value).trim();\n}\nconst t = $('Error Trigger').first().json;\nconst ex = t.execution || {};\nconst wf = (t.workflow && t.workflow.name) || \"unknown workflow\";\nconst err = ex.error || (t.trigger && t.trigger.error) || {};\nconst failedNode = ex.lastNodeExecuted || (err.node && err.node.name) || \"unknown node\";\nconst message = typeof err === \"string\" ? clean(err) : clean(err.message || \"no message\");\nconst url = ex.url || \"\";\nconst cfg = $('Config').first().json || {};\nconst usable = (v) => { const s = String(v === undefined || v === null ? \"\" : v).trim(); return s === \"\" || s === \"PASTE_OPERATOR_EMAIL\" ? \"\" : s; };\nconst fromSettings = usable(settings.operator_email);\nconst operatorEmail = fromSettings || usable(cfg.fallback_operator_email);\nif (!operatorEmail) throw new Error(\"GM Error Handler: no operator email (Settings unreadable and fallback_operator_email not set)\");\nconst oneLine = (s) => String(s).replace(/\\s+/g, \" \").slice(0, 300);\nconst body = [\n  \"A Gym Manager workflow failed.\",\n  \"\",\n  \"Workflow: \" + wf,\n  \"Failed node: \" + failedNode,\n  \"Error: \" + message,\n  fromSettings ? \"\" : \"Note: Settings could not be read, sent to the fallback address.\",\n  url ? \"Execution: \" + url : \"\",\n].filter((l, i, a) => l !== \"\" || i < 2).join(\"\\n\");\nreturn [{ json: {\n  operator_email: operatorEmail,\n  time: new Date().toISOString(),\n  workflow: wf,\n  member_id: \"\",\n  action: \"error\",\n  channel: \"\",\n  result: \"failed\",\n  detail: oneLine(\"node: \" + failedNode + \" | \" + message),\n  subject: \"GM error \\u2014 \" + wf,\n  body: body,\n} }];"
       },
-      "id": "809090d1-a445-4519-ac2c-f72cf725be87",
+      "id": "bbbd06d5-f8b7-4150-b6a3-3d2375f9959b",
       "name": "Build Error",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        880,
-        -160
+        992,
+        -560
       ]
     },
     {
@@ -174,13 +182,13 @@
           "cellFormat": "RAW"
         }
       },
-      "id": "5b95d545-6d41-43f2-9ae6-31068700d7b7",
+      "id": "702a734c-ff94-484d-b7c1-f3b6cf78526f",
       "name": "Append Log",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        1104,
-        -160
+        1216,
+        -560
       ],
       "credentials": {
         "googleSheetsOAuth2Api": {
@@ -199,15 +207,15 @@
           "appendAttribution": false
         }
       },
-      "id": "31d3513d-a6ed-4382-a96b-b3941fe5c5ea",
+      "id": "6b6d4c74-6bd6-4620-8ba4-f7bc76a2ac61",
       "name": "Email Operator",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        1328,
-        -160
+        1440,
+        -560
       ],
-      "webhookId": "37e0d01d-4800-450d-ba96-aef024ed231b",
+      "webhookId": "b2761b06-aa98-4788-9866-9ab5371cc931",
       "credentials": {
         "gmailOAuth2": {
           "name": "Gmail account"
