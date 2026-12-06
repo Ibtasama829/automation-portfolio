@@ -1,0 +1,962 @@
+{
+  "name": "GM Morning Report",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "9bc1b992-6047-40f7-bd21-8220898270b7",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        64
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "70d44179-e4fa-41ca-b2bd-5bb1dcd9eff6",
+      "name": "When clicking 'Execute workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cc1569b1-8d5d-4a5c-9206-e32934a5c3f9",
+              "name": "sheet_id",
+              "value": "PASTE_IRON_OAK_SHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "36963725-85b0-4669-8c2c-217f9ef54dd0",
+              "name": "workflow",
+              "value": "GM Morning Report",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "322e9573-5e3f-41f4-be53-b593e403267d",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Config').first().json.sheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Settings"
+        },
+        "options": {}
+      },
+      "id": "9fc902c2-e172-428a-9f9f-87e51a949f9e",
+      "name": "Read Settings",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        192
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Config').first().json.sheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Members"
+        },
+        "options": {}
+      },
+      "id": "61ba5a57-4c24-476c-b755-8bc98b5d44e0",
+      "name": "Read Members",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        672,
+        192
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Config').first().json.sheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Payments"
+        },
+        "options": {}
+      },
+      "id": "414401be-8054-45ac-9b53-f687d8c7e4ec",
+      "name": "Read Payments",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        896,
+        192
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\"use strict\";\r\n// Gym manager core logic. Pure functions, no dependencies (built-ins Date and Intl only).\r\n// The whole text of this file is pasted into n8n Code nodes; this file is the source of truth.\r\n\r\nfunction _isoFromParts(y, m, d, original) {\r\n  const dt = new Date(Date.UTC(y, m - 1, d));\r\n  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) {\r\n    throw new RangeError(\"Impossible date: \" + JSON.stringify(original));\r\n  }\r\n  return dt.toISOString().slice(0, 10);\r\n}\r\n\r\nfunction parseSheetDate(value) {\r\n  const s = String(value === null || value === undefined ? \"\" : value).trim();\r\n  let m = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(s);\r\n  if (m) return _isoFromParts(+m[1], +m[2], +m[3], s);\r\n  m = /^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})$/.exec(s);\r\n  if (m) return _isoFromParts(+m[3], +m[2], +m[1], s);\r\n  throw new RangeError(\"Date must be YYYY-MM-DD or DD/MM/YYYY, got \" + JSON.stringify(s));\r\n}\r\n\r\nfunction _toMs(date) {\r\n  const iso = parseSheetDate(date);\r\n  const p = iso.split(\"-\");\r\n  return Date.UTC(+p[0], +p[1] - 1, +p[2]);\r\n}\r\n\r\nfunction _toInt(value, label) {\r\n  const s = String(value === null || value === undefined ? \"\" : value).trim();\r\n  if (!/^-?\\d+$/.test(s)) throw new RangeError(label + \" must be a whole number, got \" + JSON.stringify(s));\r\n  return Number(s);\r\n}\r\n\r\nfunction addDays(date, days) {\r\n  const n = _toInt(days, \"days\");\r\n  return new Date(_toMs(date) + n * 86400000).toISOString().slice(0, 10);\r\n}\r\n\r\nfunction daysBetween(from, to) {\r\n  return Math.round((_toMs(to) - _toMs(from)) / 86400000);\r\n}\r\n\r\nfunction todayIn(timeZone, now, override) {\r\n  if (override !== undefined && override !== null && String(override).trim() !== \"\") {\r\n    return parseSheetDate(override);\r\n  }\r\n  const d = now === undefined ? new Date() : now;\r\n  const parts = new Intl.DateTimeFormat(\"en-US\", {\r\n    timeZone: timeZone,\r\n    year: \"numeric\",\r\n    month: \"2-digit\",\r\n    day: \"2-digit\",\r\n  }).formatToParts(d);\r\n  const get = function (t) {\r\n    return parts.filter(function (p) { return p.type === t; })[0].value;\r\n  };\r\n  return get(\"year\") + \"-\" + get(\"month\") + \"-\" + get(\"day\");\r\n}\r\n\r\nfunction newExpiry(opts) {\r\n  const o = opts || {};\r\n  const planDays = _toInt(o.planDays, \"planDays\");\r\n  if (planDays < 1) throw new RangeError(\"planDays must be 1 or more, got \" + planDays);\r\n  if (o.mode === \"new\") return addDays(o.startDate, planDays);\r\n  if (o.mode === \"renewal\") {\r\n    const paid = parseSheetDate(o.paymentDate);\r\n    const cur = parseSheetDate(o.currentExpiry);\r\n    const base = paid <= cur ? cur : paid;\r\n    return addDays(base, planDays);\r\n  }\r\n  throw new RangeError('mode must be \"new\" or \"renewal\", got ' + JSON.stringify(o.mode));\r\n}\r\n\r\nfunction parseAmount(value) {\r\n  if (typeof value === \"number\") {\r\n    if (!Number.isFinite(value) || value <= 0) throw new RangeError(\"Amount must be greater than 0, got \" + value);\r\n    return value;\r\n  }\r\n  const raw = String(value === null || value === undefined ? \"\" : value);\r\n  const cleaned = raw\r\n    .replace(/PKR|GBP|USD|Rs\\.?/gi, \"\")\r\n    .replace(/[£$€\\s]/g, \"\");\r\n  if (!/^\\d{1,3}(,\\d{3})*(\\.\\d+)?$/.test(cleaned) && !/^\\d+(\\.\\d+)?$/.test(cleaned)) {\r\n    throw new RangeError(\"Amount must be a positive number, got \" + JSON.stringify(raw));\r\n  }\r\n  const n = Number(cleaned.replace(/,/g, \"\"));\r\n  if (!(n > 0)) throw new RangeError(\"Amount must be greater than 0, got \" + JSON.stringify(raw));\r\n  return n;\r\n}\r\n\r\nfunction paymentCheck(amount, planPrice) {\r\n  return parseAmount(amount) < parseAmount(planPrice) ? \"underpaid\" : \"ok\";\r\n}\r\n\r\nfunction normalizePhone(value) {\r\n  let d = String(value === null || value === undefined ? \"\" : value)\r\n    .replace(/\\(\\s*0\\s*\\)/g, \"\")\r\n    .replace(/\\D/g, \"\");\r\n  if (d.startsWith(\"00\")) d = d.slice(2);\r\n  if (d.length < 8 || d.length > 15) return null;\r\n  if (d.startsWith(\"0\")) return null;\r\n  return d;\r\n}\r\n\r\nfunction nextId(existingIds, prefix) {\r\n  const re = new RegExp(\"^\" + prefix + \"(\\\\d{4,})$\");\r\n  let max = 0;\r\n  for (const id of existingIds || []) {\r\n    const m = re.exec(String(id === null || id === undefined ? \"\" : id).trim());\r\n    if (m) max = Math.max(max, Number(m[1]));\r\n  }\r\n  return prefix + String(max + 1).padStart(4, \"0\");\r\n}\r\n\r\nfunction _norm(v) {\r\n  return String(v === null || v === undefined ? \"\" : v).trim().toLowerCase();\r\n}\r\n\r\nfunction _money(n) {\r\n  return Math.round(n * 100) / 100;\r\n}\r\n\r\nfunction dailyActions(members, today, reminderDays) {\r\n  const rd = _toInt(reminderDays, \"reminderDays\");\r\n  if (rd < 0) throw new RangeError(\"reminderDays must be 0 or more, got \" + rd);\r\n  const t = parseSheetDate(today);\r\n  return (members || []).map(function (m) {\r\n    const id = m && m.member_id !== undefined ? m.member_id : null;\r\n    try {\r\n      if (!m || typeof m !== \"object\") throw new RangeError(\"Member row is empty or invalid\");\r\n      if (_norm(m.status) === \"left\") return { member_id: id, new_status: \"left\", send: null };\r\n      const expiry = parseSheetDate(m.expiry_date);\r\n      const days = daysBetween(t, expiry);\r\n      let status = \"active\";\r\n      if (days < 0) status = \"expired\";\r\n      else if (days <= rd) status = \"expiring\";\r\n      const hasContact = normalizePhone(m.phone) !== null || String(m.email || \"\").trim() !== \"\";\r\n      let send = null;\r\n      let error;\r\n      if (_norm(m.consent) === \"yes\" && hasContact) {\r\n        const guardRaw = status === \"expired\" ? m.expired_notice_sent_for : m.reminder_sent_for;\r\n        const guardText = String(guardRaw === null || guardRaw === undefined ? \"\" : guardRaw).trim();\r\n        let guardOk = true;\r\n        if (guardText !== \"\") {\r\n          try {\r\n            if (parseSheetDate(guardText) === expiry) guardOk = false;\r\n          } catch (e) {\r\n            guardOk = false;\r\n            error = \"Guard column is not a valid date: \" + e.message;\r\n          }\r\n        }\r\n        if (guardOk) {\r\n          if (status === \"expired\" && days >= -30) send = \"expired_notice\";\r\n          else if (status === \"expiring\") send = \"reminder\";\r\n        }\r\n      }\r\n      const out = { member_id: id, new_status: status, send: send };\r\n      if (error) out.error = error;\r\n      return out;\r\n    } catch (e) {\r\n      return { member_id: id, new_status: null, send: null, error: e.message };\r\n    }\r\n  });\r\n}\r\n\r\nfunction summarize(members, payments, today) {\r\n  const t = parseSheetDate(today);\r\n  const yesterday = addDays(t, -1);\r\n  const monthPrefix = t.slice(0, 7);\r\n  const out = {\r\n    active: 0,\r\n    expiringThisWeek: 0,\r\n    unpaid: 0,\r\n    considerLeft: [],\r\n    collectedYesterday: 0,\r\n    collectedThisMonth: 0,\r\n    underpaid: [],\r\n    errors: [],\r\n  };\r\n  (members || []).forEach(function (m) {\r\n    try {\r\n      if (!m || typeof m !== \"object\") throw new RangeError(\"Member row is empty or invalid\");\r\n      if (_norm(m.status) === \"left\") return;\r\n      const days = daysBetween(t, parseSheetDate(m.expiry_date));\r\n      if (days >= 0) out.active++;\r\n      if (days >= 0 && days <= 7) out.expiringThisWeek++;\r\n      if (days < 0) out.unpaid++;\r\n      if (days < -30) out.considerLeft.push(m.member_id);\r\n    } catch (e) {\r\n      out.errors.push({ type: \"member\", id: m && m.member_id !== undefined ? m.member_id : null, message: e.message });\r\n    }\r\n  });\r\n  (payments || []).forEach(function (p) {\r\n    try {\r\n      if (!p || typeof p !== \"object\") throw new RangeError(\"Payment row is empty or invalid\");\r\n      const date = parseSheetDate(p.date);\r\n      const amount = parseAmount(p.amount);\r\n      if (date === yesterday) out.collectedYesterday += amount;\r\n      if (date.slice(0, 7) === monthPrefix && date <= t) {\r\n        out.collectedThisMonth += amount;\r\n        if (_norm(p.check) === \"underpaid\" && out.underpaid.indexOf(p.member_id) === -1) out.underpaid.push(p.member_id);\r\n      }\r\n    } catch (e) {\r\n      out.errors.push({ type: \"payment\", id: p && p.payment_id !== undefined ? p.payment_id : null, message: e.message });\r\n    }\r\n  });\r\n  out.collectedYesterday = _money(out.collectedYesterday);\r\n  out.collectedThisMonth = _money(out.collectedThisMonth);\r\n  return out;\r\n}\r\n\r\nfunction isDuplicateEvent(eventId, payments) {\r\n  const id = String(eventId === null || eventId === undefined ? \"\" : eventId);\r\n  if (id === \"\") return false;\r\n  return (payments || []).some(function (p) {\r\n    return String(p.external_ref === null || p.external_ref === undefined ? \"\" : p.external_ref) === id;\r\n  });\r\n}\r\n\r\nfunction routeMessage(member, settings) {\r\n  const test = _norm(settings.test_mode) !== \"no\"; // fail safe: live only when exactly \"no\"\r\n  const ch = _norm(settings.channels);\r\n  const memberEmail = String(member.email || \"\").trim();\r\n  const opEmail = String(settings.operator_email || \"\").trim();\r\n  const wantsWa = ch === \"whatsapp\" || ch === \"both\";\r\n  const wantsEmail = ch === \"email\" || ch === \"both\";\r\n  const emailAddr = memberEmail === \"\" ? null : test ? (opEmail === \"\" ? null : opEmail) : memberEmail;\r\n  let whatsapp = null;\r\n  if (wantsWa && normalizePhone(member.phone) !== null) {\r\n    whatsapp = test ? normalizePhone(settings.operator_whatsapp) : normalizePhone(member.phone);\r\n  }\r\n  return {\r\n    whatsapp: whatsapp,\r\n    email: wantsEmail ? emailAddr : null,\r\n    fallbackEmail: ch === \"whatsapp\" ? emailAddr : null,\r\n    prefix: test ? \"[TEST to: \" + member.name + \"] \" : \"\",\r\n  };\r\n}\r\n\r\nfunction paymentInstruction(plan, memberId, stripeEnabled, language) {\r\n  const link = plan && plan.stripe_link ? String(plan.stripe_link).trim() : \"\";\r\n  if (_norm(stripeEnabled) === \"yes\" && link !== \"\") {\r\n    return \"Pay online: \" + link + \"?client_reference_id=\" + memberId;\r\n  }\r\n  return _norm(language) === \"ur\" ? \"Fee front desk par jama karwayein.\" : \"Please pay at the front desk.\";\r\n}\r\n\r\nif (typeof module !== \"undefined\") {\r\n  module.exports = {\r\n    parseSheetDate: parseSheetDate,\r\n    addDays: addDays,\r\n    daysBetween: daysBetween,\r\n    todayIn: todayIn,\r\n    newExpiry: newExpiry,\r\n    parseAmount: parseAmount,\r\n    paymentCheck: paymentCheck,\r\n    normalizePhone: normalizePhone,\r\n    nextId: nextId,\r\n    dailyActions: dailyActions,\r\n    summarize: summarize,\r\n    isDuplicateEvent: isDuplicateEvent,\r\n    routeMessage: routeMessage,\r\n    paymentInstruction: paymentInstruction,\r\n  };\r\n}\r\n\n\n// ---- GM Morning Report: build the report numbers, lines and Gemini prompt (everything below is workflow glue, not shared logic) ----\nconst MON = [\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\"];\nfunction showDate(iso) { const p = String(iso).split(\"-\"); return Number(p[2]) + \" \" + MON[Number(p[1]) - 1] + \" \" + p[0]; }\nconst str = (v) => String(v === undefined || v === null ? \"\" : v).trim();\nconst norm = (v) => str(v).toLowerCase();\nconst rows = (name, key) => $(name).all().map((i) => i.json).filter((r) => r && str(r[key]) !== \"\");\nconst members = rows('Read Members', 'member_id');\nconst payments = rows('Read Payments', 'payment_id');\nconst settings = {};\nfor (const it of $('Read Settings').all()) {\n  const k = str(it.json && it.json.key);\n  if (k) settings[k] = str(it.json.value);\n}\nif (Object.keys(settings).length === 0) throw new Error(\"Settings tab is empty or could not be read\");\nfor (const k of [\"gym_name\", \"timezone\"]) {\n  if (settings[k] === undefined) throw new Error(\"Settings tab has no '\" + k + \"' key\");\n}\nconst testMode = norm(settings.test_mode) !== \"no\"; // fail safe: live only when exactly \"no\" (same rule as routeMessage)\nconst toKey = testMode ? \"operator_email\" : \"owner_email\";\nconst to = str(settings[toKey]);\nif (to === \"\") throw new Error(\"Settings has no \" + toKey + \", report not sent\");\nconst ownerName = str(settings.owner_name);\nconst today = todayIn(settings.timezone, new Date(), settings.demo_today || \"\");\nconst s = summarize(members, payments, today);\nconst nameOf = (id) => { const m = members.find((x) => str(x.member_id) === str(id)); return m && str(m.name) !== \"\" ? str(m.name) : str(id); };\nconst names = (ids) => (ids.length ? ids.map(nameOf).join(\", \") : \"none\");\nconst withId = (ids) => (ids.length ? ids.map((id) => nameOf(id) + \" (\" + str(id) + \")\").join(\", \") : \"none\");\nconst cur = str(settings.currency);\nconst money = (n) => ((Number.isInteger(n) ? String(n) : n.toFixed(2)) + \" \" + cur).trim();\nconst lines = [\n  \"Active: \" + s.active,\n  \"Expiring this week: \" + s.expiringThisWeek,\n  \"Unpaid: \" + s.unpaid,\n  \"Consider marking as left: \" + names(s.considerLeft),\n  \"Collected yesterday: \" + money(s.collectedYesterday),\n  \"Collected this month: \" + money(s.collectedThisMonth),\n  \"Underpaid: \" + names(s.underpaid),\n];\nconst error_lines = s.errors.map((e) => e.type + \" \" + (e.id === null ? \"(no id)\" : e.id) + \": \" + e.message);\nconst error_rows = s.errors.map((e) => ({ time: new Date().toISOString(), workflow: \"GM Morning Report\", member_id: e.id === null ? \"\" : str(e.id), action: \"report\", channel: \"\", result: \"error\", detail: e.type + \": \" + e.message }));\nconst prompt = [\n  \"You write a short morning briefing for the owner of \" + settings.gym_name + \", a small gym.\",\n  \"Write 3-5 plain lines about what needs attention today.\",\n  \"Use ONLY the numbers and names given below. Do not invent any fact, number, name, date or reason.\",\n  \"Plain text only, no markdown, no bullet symbols, no greeting, no sign-off.\",\n  \"\",\n  \"Date: \" + showDate(today),\n  lines.join(\"\\n\"),\n  \"Member IDs for the names above: \" + withId(s.considerLeft.concat(s.underpaid)),\n].join(\"\\n\");\nreturn [{ json: {\n  today: today,\n  subject: \"Morning report \\u2014 \" + settings.gym_name + \" \\u2014 \" + showDate(today),\n  lines: lines,\n  error_lines: error_lines,\n  error_rows: error_rows,\n  prompt: prompt,\n  to: to,\n  prefix: testMode ? \"[TEST to: \" + ownerName + \"]\" : \"\",\n  owner_name: ownerName,\n  owner_whatsapp: str(settings.owner_whatsapp),\n  wa_vars: [ownerName.split(/\\s+/)[0] || \"\", String(s.active), String(s.expiringThisWeek), String(s.unpaid)],\n} }];\n"
+      },
+      "id": "180c64af-7212-4660-b17f-ef294e92b4b9",
+      "name": "Build Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3-flash-preview",
+          "mode": "list",
+          "cachedResultName": "Gemini 3 Flash Preview"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "={{ $json.prompt }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1344,
+        192
+      ],
+      "id": "fed4db6d-ca2d-49f7-a8d2-fb4c0fb1556f",
+      "name": "Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const j = ($input.first() || {}).json || {};\nlet text = \"\";\ntry { text = String(j.content.parts[0].text || \"\").trim(); } catch (e) { text = \"\"; }\nreturn [{ json: { summary: text || \"Summary unavailable today.\" } }];"
+      },
+      "id": "47f24628-4f90-4242-a237-061e3badcc56",
+      "name": "Summary OK",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const j = ($input.first() || {}).json || {};\nconst err = j.error;\nlet msg = \"\";\nif (typeof err === \"string\") msg = err;\nelse if (err && typeof err === \"object\") msg = String(err.message || err.description || JSON.stringify(err));\nmsg = (msg || \"no error text\").replace(/\\s+/g, \" \").trim().slice(0, 300);\nreturn [{ json: {\n  time: new Date().toISOString(),\n  workflow: \"GM Morning Report\",\n  member_id: \"\",\n  action: \"report\",\n  channel: \"gemini\",\n  result: \"error\",\n  detail: \"Gemini error: \" + msg,\n  summary: \"Summary unavailable today.\",\n} }];"
+      },
+      "id": "e2b04494-f01e-41fb-8b0b-88fd3d154918",
+      "name": "Summary Unavailable",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Config').first().json.sheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "time": "={{ $json.time }}",
+            "workflow": "={{ $json.workflow }}",
+            "member_id": "={{ $json.member_id }}",
+            "action": "={{ $json.action }}",
+            "channel": "={{ $json.channel }}",
+            "result": "={{ $json.result }}",
+            "detail": "={{ $json.detail }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "member_id",
+              "displayName": "member_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "channel",
+              "displayName": "channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "result",
+              "displayName": "result",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "detail",
+              "displayName": "detail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "10ad9e9b-0d24-401c-9942-2d3b8da64e13",
+      "name": "Append Error Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1792,
+        288
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rep = $('Build Report').first().json;\nlet summary = \"Summary unavailable today.\";\ntry {\n  const ok = $('Summary OK').first();\n  const t = ok && ok.json ? String(ok.json.summary || \"\").trim() : \"\";\n  if (t) summary = t;\n} catch (e) { /* Summary OK did not run: Gemini failed, keep the fallback text */ }\nconst parts = [];\nif (rep.prefix) parts.push(rep.prefix + \"\\n\");\nparts.push(rep.lines.join(\"\\n\"));\nif (rep.error_lines.length) parts.push(\"\\nData problems (\" + rep.error_lines.length + \" rows skipped):\\n\" + rep.error_lines.join(\"\\n\"));\nparts.push(\"\\n\" + summary);\nreturn [{ json: {\n  to: rep.to,\n  subject: rep.subject,\n  body: parts.join(\"\\n\"),\n  owner_name: rep.owner_name,\n  owner_whatsapp: rep.owner_whatsapp,\n  wa_vars: rep.wa_vars,\n} }];"
+      },
+      "id": "57e3fcff-9be8-41f0-9ac0-3b1616571ea8",
+      "name": "Build Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Build Email').first().json.to }}",
+        "subject": "={{ $('Build Email').first().json.subject }}",
+        "emailType": "text",
+        "message": "={{ $('Build Email').first().json.body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2224,
+        192
+      ],
+      "id": "991ae223-d0be-4edc-86d0-d1c261923b9d",
+      "name": "Send Email",
+      "webhookId": "b7c1d9e2-4a35-4f68-9c10-2d3e4f5a6b7c",
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const j = ($input.first() || {}).json || {};\nconst err = j.error;\nlet msg = \"\";\nif (typeof err === \"string\") msg = err;\nelse if (err && typeof err === \"object\") msg = String(err.message || err.description || JSON.stringify(err));\nmsg = (msg || \"no error text\").replace(/\\s+/g, \" \").trim().slice(0, 300);\nreturn [{ json: {\n  time: new Date().toISOString(),\n  workflow: \"GM Morning Report\",\n  member_id: \"\",\n  action: \"report\",\n  channel: \"email\",\n  result: \"error\",\n  detail: \"Email send failed: \" + msg,\n} }];"
+      },
+      "id": "fef603d8-eaa0-434f-aca6-cdb2a464ea8f",
+      "name": "Email Failed",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2448,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Config').first().json.sheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "time": "={{ $json.time }}",
+            "workflow": "={{ $json.workflow }}",
+            "member_id": "={{ $json.member_id }}",
+            "action": "={{ $json.action }}",
+            "channel": "={{ $json.channel }}",
+            "result": "={{ $json.result }}",
+            "detail": "={{ $json.detail }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "member_id",
+              "displayName": "member_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "channel",
+              "displayName": "channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "result",
+              "displayName": "result",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "detail",
+              "displayName": "detail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "32743cfe-fea3-4bce-a68f-186f5640d4d9",
+      "name": "Append Email Error Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2672,
+        384
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nreturn (d.error_rows || []).map((json) => ({ json }));"
+      },
+      "id": "8481431e-26b2-4c7f-b56d-cbbcb90b7bd4",
+      "name": "Error Rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Config').first().json.sheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "time": "={{ $json.time }}",
+            "workflow": "={{ $json.workflow }}",
+            "member_id": "={{ $json.member_id }}",
+            "action": "={{ $json.action }}",
+            "channel": "={{ $json.channel }}",
+            "result": "={{ $json.result }}",
+            "detail": "={{ $json.detail }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "member_id",
+              "displayName": "member_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "channel",
+              "displayName": "channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "result",
+              "displayName": "result",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "detail",
+              "displayName": "detail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "55bb665c-6efe-4d1a-82a0-e5f7815e6047",
+      "name": "Append Data Error Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1568,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "PASTE_GM_SEND_MESSAGE_WORKFLOW_ID",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "workflow": "={{ $('Config').first().json.workflow }}",
+            "sheet_id": "={{ $('Config').first().json.sheet_id }}",
+            "member_id": "",
+            "name": "={{ $('Build Email').first().json.owner_name }}",
+            "phone": "={{ $('Build Email').first().json.owner_whatsapp }}",
+            "email": "",
+            "language": "en",
+            "template_base": "owner_report",
+            "vars": "={{ $('Build Email').first().json.wa_vars }}",
+            "email_subject": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "sheet_id",
+              "displayName": "sheet_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "member_id",
+              "displayName": "member_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "language",
+              "displayName": "language",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "template_base",
+              "displayName": "template_base",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "vars",
+              "displayName": "vars",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "array"
+            },
+            {
+              "id": "email_subject",
+              "displayName": "email_subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "f175cb4d-f457-44a4-808c-3b1f3694a093",
+      "name": "Send WhatsApp",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2896,
+        192
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking 'Execute workflow'": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Read Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Settings": {
+      "main": [
+        [
+          {
+            "node": "Read Members",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Members": {
+      "main": [
+        [
+          {
+            "node": "Read Payments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Payments": {
+      "main": [
+        [
+          {
+            "node": "Build Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Report": {
+      "main": [
+        [
+          {
+            "node": "Error Rows",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Rows": {
+      "main": [
+        [
+          {
+            "node": "Append Data Error Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini": {
+      "main": [
+        [
+          {
+            "node": "Summary OK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Summary Unavailable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summary OK": {
+      "main": [
+        [
+          {
+            "node": "Build Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summary Unavailable": {
+      "main": [
+        [
+          {
+            "node": "Append Error Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Error Log": {
+      "main": [
+        [
+          {
+            "node": "Build Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Email": {
+      "main": [
+        [
+          {
+            "node": "Send Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Email": {
+      "main": [
+        [
+          {
+            "node": "Send WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Failed": {
+      "main": [
+        [
+          {
+            "node": "Append Email Error Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Email Error Log": {
+      "main": [
+        [
+          {
+            "node": "Send WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "PASTE_GM_ERROR_HANDLER_WORKFLOW_ID",
+    "callerPolicy": "workflowsFromSameOwner",
+    "timezone": "Europe/London"
+  },
+  "meta": {}
+}
