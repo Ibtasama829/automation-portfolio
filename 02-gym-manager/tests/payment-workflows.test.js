@@ -116,7 +116,7 @@ test("GM Apply Payment: trigger inputs, nodes, wiring", () => {
   assert.equal(trig.length, 1);
   assert.equal(trig[0].name, "When Executed by Another Workflow");
   const fields = trig[0].parameters.workflowInputs.values.map((v) => v.name);
-  assert.deepEqual(fields, ["sheet_id", "member_id", "plan", "amount", "method", "date", "source", "external_ref", "mode"]);
+  assert.deepEqual(fields, ["sheet_id", "member_id", "plan", "amount", "method", "date", "source", "external_ref", "mode", "notify"]);
   const reads = wf.nodes.filter((n) => n.type === "n8n-nodes-base.googleSheets" && n.parameters.operation === undefined);
   assert.deepEqual(reads.map((n) => n.parameters.sheetName.value).sort(), ["Members", "Payments", "Plans", "Settings"]);
   for (const r of reads) {
@@ -142,14 +142,46 @@ test("GM Apply Payment: trigger inputs, nodes, wiring", () => {
   assert.equal(send.parameters.workflowId.value, "PASTE_GM_SEND_MESSAGE_WORKFLOW_ID");
   assert.deepEqual(Object.keys(send.parameters.workflowInputs.value), ["workflow", "sheet_id", "member_id", "name", "phone", "email", "language", "template_base", "vars", "email_subject"]);
   assert.equal(send.parameters.workflowInputs.value.template_base, "payment");
-  // order: Build Payment -> IF -> (true) Append -> Update -> Send -> Build Output; (false) Return Error, nothing written
+  // order: Build Payment -> IF -> (true) Append -> Update -> Send Message? -> (true) Send -> Build Output; (false) -> Build Output; (IF false) Return Error, nothing written
   assert.deepEqual(targets(wf, "Build Payment"), ["Payment OK?"]);
   assert.deepEqual(targets(wf, "Payment OK?", 0), ["Append Payment"]);
   assert.deepEqual(targets(wf, "Payment OK?", 1), ["Return Error"]);
   assert.deepEqual(targets(wf, "Append Payment"), ["Update Member"]);
-  assert.deepEqual(targets(wf, "Update Member"), ["Send Payment Message"]);
+  assert.deepEqual(targets(wf, "Update Member"), ["Send Message?"]);
+  assert.deepEqual(targets(wf, "Send Message?", 0), ["Send Payment Message"]);
+  assert.deepEqual(targets(wf, "Send Message?", 1), ["Build Output"]);
   assert.deepEqual(targets(wf, "Send Payment Message"), ["Build Output"]);
   assert.deepEqual(targets(wf, "Return Error"), []);
+});
+
+// every node reachable from the given start nodes
+function reach(wf, starts) {
+  const seen = new Set();
+  const stack = [...starts];
+  while (stack.length) {
+    const n = stack.pop();
+    if (seen.has(n)) continue;
+    seen.add(n);
+    for (const kind of Object.values(wf.connections[n] || {})) for (const br of kind) for (const t of br || []) stack.push(t.node);
+  }
+  return seen;
+}
+
+test("GM Apply Payment: the no-message branch skips Send Payment Message but still reaches Build Output exactly once per path", () => {
+  const { wf } = load(APPLY);
+  const gate = node(wf, "Send Message?");
+  assert.equal(gate.type, "n8n-nodes-base.if");
+  assert.match(JSON.stringify(gate.parameters.conditions), /Build Payment.*.send/);
+  const no = reach(wf, targets(wf, "Send Message?", 1));
+  assert.ok(!no.has("Send Payment Message"), "false branch must not reach Send Payment Message");
+  assert.ok(no.has("Build Output"), "false branch must reach Build Output");
+  const yes = reach(wf, targets(wf, "Send Message?", 0));
+  assert.ok(yes.has("Send Payment Message") && yes.has("Build Output"));
+  // Build Output has exactly two incoming edges, one per path, so it runs once either way
+  const incoming = Object.entries(wf.connections).flatMap(([from, o]) => o.main.flatMap((br, i) => (br || []).filter((t) => t.node === "Build Output").map(() => from + ":" + i)));
+  assert.deepEqual(incoming.sort(), ["Send Message?:1", "Send Payment Message:0"]);
+  // the unknown-member error path never reaches the message gate
+  assert.ok(!reach(wf, ["Return Error"]).has("Send Message?"));
 });
 
 test("GM Record Payment: form fields, Config, Apply Payment call, completion page", () => {
@@ -302,6 +334,39 @@ test("Apply Payment: Urdu member leaves the subject empty so GM Send Message pic
 test("Apply Payment: blank date defaults to today (demo_today)", () => {
   const r = apply({ date: "" });
   assert.equal(r.payment.date, TODAY);
+});
+
+test("Apply Payment: notify blank or missing with consent yes -> send true", () => {
+  assert.equal(apply({}).send, true);
+  assert.equal(apply({ notify: "" }).send, true);
+  assert.equal(apply({ notify: "yes" }).send, true);
+  assert.equal(apply({ notify: " YES " }).send, true);
+});
+
+test("Apply Payment: notify no -> send false, payment and member update still built", () => {
+  const r = apply({ notify: "no" });
+  assert.equal(r.ok, true);
+  assert.equal(r.send, false);
+  assert.equal(r.payment.payment_id, "P0005");
+  assert.equal(r.member_update.expiry_date, "2027-01-28");
+});
+
+test("Apply Payment case E: member without consent (M0005) -> P0005, 2027-01-16, send false", () => {
+  const r = apply({ member_id: "M0005", method: "cash" });
+  assert.equal(r.ok, true);
+  assert.equal(r.send, false);
+  assert.equal(r.payment.payment_id, "P0005");
+  assert.equal(r.payment.new_expiry, "2027-01-16");
+  assert.equal(r.payment.check, "ok");
+  assert.equal(r.member_update.expiry_date, "2027-01-16");
+  assert.deepEqual(run(APPLY, "Build Output", { "Build Payment": r })[0], { payment_id: "P0005", new_expiry: "2027-01-16", check: "ok" });
+});
+
+test("Apply Payment: consent is trimmed and case-insensitive; anything but yes means no message", () => {
+  const withConsent = (c) => apply({}, { members: MEMBERS.map((m) => (m.member_id === "M0018" ? Object.assign({}, m, { consent: c }) : m)) }).send;
+  assert.equal(withConsent(" Yes "), true);
+  assert.equal(withConsent("no"), false);
+  assert.equal(withConsent(""), false);
 });
 
 // ---------- behaviour: GM Record Payment ----------
