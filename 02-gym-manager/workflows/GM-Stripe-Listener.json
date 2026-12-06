@@ -1,0 +1,709 @@
+{
+  "name": "GM Stripe Listener",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "gm-stripe",
+        "options": {}
+      },
+      "id": "a9e6e3fb-cc61-4e40-bcae-c3016f343b5c",
+      "name": "Stripe Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        96
+      ],
+      "webhookId": "c3a5f0de-6b1e-4f7a-8d42-9e1b7a60c5d3"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3c6ef362-7a1c-4e5b-9d20-000000000002",
+              "name": "sheet_id",
+              "value": "PASTE_IRON_OAK_SHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "daa66d13-7a1c-4e5b-9d20-000000000003",
+              "name": "workflow",
+              "value": "GM Stripe Listener",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "ee7069c9-3996-4f52-af88-4a8d64ace502",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Config').first().json.sheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Settings"
+        },
+        "options": {}
+      },
+      "id": "9d7a882c-4f51-4503-8270-7a2c13cfada2",
+      "name": "Read Settings",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        96
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Config').first().json.sheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Members"
+        },
+        "options": {}
+      },
+      "id": "5af4d0a2-e50a-43f5-8275-7575f2635610",
+      "name": "Read Members",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        672,
+        96
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Config').first().json.sheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Plans"
+        },
+        "options": {}
+      },
+      "id": "7d919f75-54fc-4cdf-b3f3-da39e025c65e",
+      "name": "Read Plans",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        896,
+        96
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Config').first().json.sheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Payments"
+        },
+        "options": {}
+      },
+      "id": "f12190ae-d00c-417e-9300-59fe4c168fe8",
+      "name": "Read Payments",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1120,
+        96
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\"use strict\";\r\n// Gym manager core logic. Pure functions, no dependencies (built-ins Date and Intl only).\r\n// The whole text of this file is pasted into n8n Code nodes; this file is the source of truth.\r\n\r\nfunction _isoFromParts(y, m, d, original) {\r\n  const dt = new Date(Date.UTC(y, m - 1, d));\r\n  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) {\r\n    throw new RangeError(\"Impossible date: \" + JSON.stringify(original));\r\n  }\r\n  return dt.toISOString().slice(0, 10);\r\n}\r\n\r\nfunction parseSheetDate(value) {\r\n  const s = String(value === null || value === undefined ? \"\" : value).trim();\r\n  let m = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(s);\r\n  if (m) return _isoFromParts(+m[1], +m[2], +m[3], s);\r\n  m = /^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})$/.exec(s);\r\n  if (m) return _isoFromParts(+m[3], +m[2], +m[1], s);\r\n  throw new RangeError(\"Date must be YYYY-MM-DD or DD/MM/YYYY, got \" + JSON.stringify(s));\r\n}\r\n\r\nfunction _toMs(date) {\r\n  const iso = parseSheetDate(date);\r\n  const p = iso.split(\"-\");\r\n  return Date.UTC(+p[0], +p[1] - 1, +p[2]);\r\n}\r\n\r\nfunction _toInt(value, label) {\r\n  const s = String(value === null || value === undefined ? \"\" : value).trim();\r\n  if (!/^-?\\d+$/.test(s)) throw new RangeError(label + \" must be a whole number, got \" + JSON.stringify(s));\r\n  return Number(s);\r\n}\r\n\r\nfunction addDays(date, days) {\r\n  const n = _toInt(days, \"days\");\r\n  return new Date(_toMs(date) + n * 86400000).toISOString().slice(0, 10);\r\n}\r\n\r\nfunction daysBetween(from, to) {\r\n  return Math.round((_toMs(to) - _toMs(from)) / 86400000);\r\n}\r\n\r\nfunction todayIn(timeZone, now, override) {\r\n  if (override !== undefined && override !== null && String(override).trim() !== \"\") {\r\n    return parseSheetDate(override);\r\n  }\r\n  const d = now === undefined ? new Date() : now;\r\n  const parts = new Intl.DateTimeFormat(\"en-US\", {\r\n    timeZone: timeZone,\r\n    year: \"numeric\",\r\n    month: \"2-digit\",\r\n    day: \"2-digit\",\r\n  }).formatToParts(d);\r\n  const get = function (t) {\r\n    return parts.filter(function (p) { return p.type === t; })[0].value;\r\n  };\r\n  return get(\"year\") + \"-\" + get(\"month\") + \"-\" + get(\"day\");\r\n}\r\n\r\nfunction newExpiry(opts) {\r\n  const o = opts || {};\r\n  const planDays = _toInt(o.planDays, \"planDays\");\r\n  if (planDays < 1) throw new RangeError(\"planDays must be 1 or more, got \" + planDays);\r\n  if (o.mode === \"new\") return addDays(o.startDate, planDays);\r\n  if (o.mode === \"renewal\") {\r\n    const paid = parseSheetDate(o.paymentDate);\r\n    const cur = parseSheetDate(o.currentExpiry);\r\n    const base = paid <= cur ? cur : paid;\r\n    return addDays(base, planDays);\r\n  }\r\n  throw new RangeError('mode must be \"new\" or \"renewal\", got ' + JSON.stringify(o.mode));\r\n}\r\n\r\nfunction parseAmount(value) {\r\n  if (typeof value === \"number\") {\r\n    if (!Number.isFinite(value) || value <= 0) throw new RangeError(\"Amount must be greater than 0, got \" + value);\r\n    return value;\r\n  }\r\n  const raw = String(value === null || value === undefined ? \"\" : value);\r\n  const cleaned = raw\r\n    .replace(/PKR|GBP|USD|Rs\\.?/gi, \"\")\r\n    .replace(/[£$€\\s]/g, \"\");\r\n  if (!/^\\d{1,3}(,\\d{3})*(\\.\\d+)?$/.test(cleaned) && !/^\\d+(\\.\\d+)?$/.test(cleaned)) {\r\n    throw new RangeError(\"Amount must be a positive number, got \" + JSON.stringify(raw));\r\n  }\r\n  const n = Number(cleaned.replace(/,/g, \"\"));\r\n  if (!(n > 0)) throw new RangeError(\"Amount must be greater than 0, got \" + JSON.stringify(raw));\r\n  return n;\r\n}\r\n\r\nfunction paymentCheck(amount, planPrice) {\r\n  return parseAmount(amount) < parseAmount(planPrice) ? \"underpaid\" : \"ok\";\r\n}\r\n\r\nfunction normalizePhone(value) {\r\n  let d = String(value === null || value === undefined ? \"\" : value)\r\n    .replace(/\\(\\s*0\\s*\\)/g, \"\")\r\n    .replace(/\\D/g, \"\");\r\n  if (d.startsWith(\"00\")) d = d.slice(2);\r\n  if (d.length < 8 || d.length > 15) return null;\r\n  if (d.startsWith(\"0\")) return null;\r\n  return d;\r\n}\r\n\r\nfunction nextId(existingIds, prefix) {\r\n  const re = new RegExp(\"^\" + prefix + \"(\\\\d{4,})$\");\r\n  let max = 0;\r\n  for (const id of existingIds || []) {\r\n    const m = re.exec(String(id === null || id === undefined ? \"\" : id).trim());\r\n    if (m) max = Math.max(max, Number(m[1]));\r\n  }\r\n  return prefix + String(max + 1).padStart(4, \"0\");\r\n}\r\n\r\nfunction _norm(v) {\r\n  return String(v === null || v === undefined ? \"\" : v).trim().toLowerCase();\r\n}\r\n\r\nfunction _money(n) {\r\n  return Math.round(n * 100) / 100;\r\n}\r\n\r\nfunction dailyActions(members, today, reminderDays) {\r\n  const rd = _toInt(reminderDays, \"reminderDays\");\r\n  if (rd < 0) throw new RangeError(\"reminderDays must be 0 or more, got \" + rd);\r\n  const t = parseSheetDate(today);\r\n  return (members || []).map(function (m) {\r\n    const id = m && m.member_id !== undefined ? m.member_id : null;\r\n    try {\r\n      if (!m || typeof m !== \"object\") throw new RangeError(\"Member row is empty or invalid\");\r\n      if (_norm(m.status) === \"left\") return { member_id: id, new_status: \"left\", send: null };\r\n      const expiry = parseSheetDate(m.expiry_date);\r\n      const days = daysBetween(t, expiry);\r\n      let status = \"active\";\r\n      if (days < 0) status = \"expired\";\r\n      else if (days <= rd) status = \"expiring\";\r\n      const hasContact = normalizePhone(m.phone) !== null || String(m.email || \"\").trim() !== \"\";\r\n      let send = null;\r\n      let error;\r\n      if (_norm(m.consent) === \"yes\" && hasContact) {\r\n        const guardRaw = status === \"expired\" ? m.expired_notice_sent_for : m.reminder_sent_for;\r\n        const guardText = String(guardRaw === null || guardRaw === undefined ? \"\" : guardRaw).trim();\r\n        let guardOk = true;\r\n        if (guardText !== \"\") {\r\n          try {\r\n            if (parseSheetDate(guardText) === expiry) guardOk = false;\r\n          } catch (e) {\r\n            guardOk = false;\r\n            error = \"Guard column is not a valid date: \" + e.message;\r\n          }\r\n        }\r\n        if (guardOk) {\r\n          if (status === \"expired\" && days >= -30) send = \"expired_notice\";\r\n          else if (status === \"expiring\") send = \"reminder\";\r\n        }\r\n      }\r\n      const out = { member_id: id, new_status: status, send: send };\r\n      if (error) out.error = error;\r\n      return out;\r\n    } catch (e) {\r\n      return { member_id: id, new_status: null, send: null, error: e.message };\r\n    }\r\n  });\r\n}\r\n\r\nfunction summarize(members, payments, today) {\r\n  const t = parseSheetDate(today);\r\n  const yesterday = addDays(t, -1);\r\n  const monthPrefix = t.slice(0, 7);\r\n  const out = {\r\n    active: 0,\r\n    expiringThisWeek: 0,\r\n    unpaid: 0,\r\n    considerLeft: [],\r\n    collectedYesterday: 0,\r\n    collectedThisMonth: 0,\r\n    underpaid: [],\r\n    errors: [],\r\n  };\r\n  (members || []).forEach(function (m) {\r\n    try {\r\n      if (!m || typeof m !== \"object\") throw new RangeError(\"Member row is empty or invalid\");\r\n      if (_norm(m.status) === \"left\") return;\r\n      const days = daysBetween(t, parseSheetDate(m.expiry_date));\r\n      if (days >= 0) out.active++;\r\n      if (days >= 0 && days <= 7) out.expiringThisWeek++;\r\n      if (days < 0) out.unpaid++;\r\n      if (days < -30) out.considerLeft.push(m.member_id);\r\n    } catch (e) {\r\n      out.errors.push({ type: \"member\", id: m && m.member_id !== undefined ? m.member_id : null, message: e.message });\r\n    }\r\n  });\r\n  (payments || []).forEach(function (p) {\r\n    try {\r\n      if (!p || typeof p !== \"object\") throw new RangeError(\"Payment row is empty or invalid\");\r\n      const date = parseSheetDate(p.date);\r\n      const amount = parseAmount(p.amount);\r\n      if (date === yesterday) out.collectedYesterday += amount;\r\n      if (date.slice(0, 7) === monthPrefix && date <= t) {\r\n        out.collectedThisMonth += amount;\r\n        if (_norm(p.check) === \"underpaid\" && out.underpaid.indexOf(p.member_id) === -1) out.underpaid.push(p.member_id);\r\n      }\r\n    } catch (e) {\r\n      out.errors.push({ type: \"payment\", id: p && p.payment_id !== undefined ? p.payment_id : null, message: e.message });\r\n    }\r\n  });\r\n  out.collectedYesterday = _money(out.collectedYesterday);\r\n  out.collectedThisMonth = _money(out.collectedThisMonth);\r\n  return out;\r\n}\r\n\r\nfunction isDuplicateEvent(eventId, payments) {\r\n  const id = String(eventId === null || eventId === undefined ? \"\" : eventId);\r\n  if (id === \"\") return false;\r\n  return (payments || []).some(function (p) {\r\n    return String(p.external_ref === null || p.external_ref === undefined ? \"\" : p.external_ref) === id;\r\n  });\r\n}\r\n\r\nfunction routeMessage(member, settings) {\r\n  const test = _norm(settings.test_mode) !== \"no\"; // fail safe: live only when exactly \"no\"\r\n  const ch = _norm(settings.channels);\r\n  const memberEmail = String(member.email || \"\").trim();\r\n  const opEmail = String(settings.operator_email || \"\").trim();\r\n  const wantsWa = ch === \"whatsapp\" || ch === \"both\";\r\n  const wantsEmail = ch === \"email\" || ch === \"both\";\r\n  const emailAddr = memberEmail === \"\" ? null : test ? (opEmail === \"\" ? null : opEmail) : memberEmail;\r\n  let whatsapp = null;\r\n  if (wantsWa && normalizePhone(member.phone) !== null) {\r\n    whatsapp = test ? normalizePhone(settings.operator_whatsapp) : normalizePhone(member.phone);\r\n  }\r\n  return {\r\n    whatsapp: whatsapp,\r\n    email: wantsEmail ? emailAddr : null,\r\n    fallbackEmail: ch === \"whatsapp\" ? emailAddr : null,\r\n    prefix: test ? \"[TEST to: \" + member.name + \"] \" : \"\",\r\n  };\r\n}\r\n\r\nfunction paymentInstruction(plan, memberId, stripeEnabled, language) {\r\n  const link = plan && plan.stripe_link ? String(plan.stripe_link).trim() : \"\";\r\n  if (_norm(stripeEnabled) === \"yes\" && link !== \"\") {\r\n    return \"Pay online: \" + link + \"?client_reference_id=\" + memberId;\r\n  }\r\n  return _norm(language) === \"ur\" ? \"Fee front desk par jama karwayein.\" : \"Please pay at the front desk.\";\r\n}\r\n\r\nif (typeof module !== \"undefined\") {\r\n  module.exports = {\r\n    parseSheetDate: parseSheetDate,\r\n    addDays: addDays,\r\n    daysBetween: daysBetween,\r\n    todayIn: todayIn,\r\n    newExpiry: newExpiry,\r\n    parseAmount: parseAmount,\r\n    paymentCheck: paymentCheck,\r\n    normalizePhone: normalizePhone,\r\n    nextId: nextId,\r\n    dailyActions: dailyActions,\r\n    summarize: summarize,\r\n    isDuplicateEvent: isDuplicateEvent,\r\n    routeMessage: routeMessage,\r\n    paymentInstruction: paymentInstruction,\r\n  };\r\n}\r\n\n\n// ---- GM Stripe Listener: read the Stripe event and decide what to do (everything below is workflow glue, not shared logic) ----\n\nconst str = (v) => String(v === undefined || v === null ? \"\" : v).trim();\nconst WORKFLOW = \"GM Stripe Listener\";\n// Builds the Log row and the operator email for a problem. Returned as ONE item.\nfunction problem(memberId, eventId, what, operatorEmail) {\n  const detail = (what + \" (event \" + (eventId || \"unknown\") + \")\").replace(/\\s+/g, \" \").slice(0, 300);\n  const out = { route: \"log\", time: new Date().toISOString(), workflow: WORKFLOW, member_id: memberId, action: \"payment\", channel: \"stripe\", result: \"error\", detail: detail };\n  out.send_email = operatorEmail !== \"\";\n  out.operator_email = operatorEmail;\n  out.subject = \"GM error \\u2014 \" + WORKFLOW;\n  out.body = [\n    \"A Stripe payment could not be applied.\",\n    \"\",\n    \"What went wrong: \" + what,\n    \"Stripe event id: \" + (eventId || \"unknown\"),\n    \"Member id received: \" + (memberId || \"(none)\"),\n    \"\",\n    \"Find the payment in the Stripe dashboard with this event id, then record it by hand if it is real.\",\n  ].join(\"\\n\");\n  if (operatorEmail === \"\") out.detail = (out.detail + \" | no operator_email in Settings, no email sent\").slice(0, 400);\n  return out;\n}\n\nconst body = ($('Stripe Webhook').first().json || {}).body || {};\n// Only a finished checkout is acted on. Anything else: return nothing, so nothing else runs (no Log, no email).\nif (body.type !== \"checkout.session.completed\") return [];\nconst rows = (name, key) => $(name).all().map((i) => i.json).filter((r) => r && str(r[key]) !== \"\");\nconst members = rows('Read Members', 'member_id');\nconst plans = rows('Read Plans', 'plan');\nconst payments = $('Read Payments').all().map((i) => i.json).filter((r) => r && str(r.payment_id) !== \"\");\nconst settings = {};\nfor (const it of $('Read Settings').all()) {\n  const k = str(it.json.key);\n  if (k) settings[k] = str(it.json.value);\n}\nconst operatorEmail = str(settings.operator_email);\nconst cfg = $('Config').first().json;\nconst obj = (body.data && body.data.object) || {};\nconst eventId = str(body.id);\nconst rawMember = str(obj.client_reference_id);\n\nif (isDuplicateEvent(eventId, payments)) {\n  return [{ json: { route: \"log\", time: new Date().toISOString(), workflow: WORKFLOW, member_id: rawMember, action: \"payment\", channel: \"stripe\", result: \"skipped\", detail: \"duplicate event \" + eventId + \" (payment already recorded)\", send_email: false } }];\n}\nif (eventId === \"\") return [{ json: problem(rawMember, eventId, \"The Stripe event has no id, so a repeat could not be detected\", operatorEmail) }];\nconst member = rawMember === \"\" ? undefined : members.find((m) => str(m.member_id).toLowerCase() === rawMember.toLowerCase());\nif (!member) return [{ json: problem(rawMember, eventId, \"Member \" + (rawMember || \"(no client_reference_id)\") + \" not found\", operatorEmail) }];\nconst link = str(obj.payment_link);\nconst plan = link === \"\" ? undefined : plans.find((p) => str(p.stripe_link_id) === link);\nif (!plan) return [{ json: problem(rawMember, eventId, \"Plan for payment link \" + (link || \"(none)\") + \" not found in Plans (stripe_link_id)\", operatorEmail) }];\nlet amount;\ntry { amount = parseAmount(Number(obj.amount_total) / 100); } catch (e) { return [{ json: problem(rawMember, eventId, \"Bad amount_total \" + JSON.stringify(obj.amount_total === undefined ? null : obj.amount_total) + \": \" + e.message, operatorEmail) }]; }\nreturn [{ json: {\n  route: \"apply\",\n  send_email: false,\n  apply: { sheet_id: str(cfg.sheet_id), member_id: str(member.member_id), plan: str(plan.plan), amount: amount, external_ref: eventId },\n  ctx: { event_id: eventId, member_id: str(member.member_id), operator_email: operatorEmail, workflow: WORKFLOW },\n} }];\n"
+      },
+      "id": "78b32e3c-51dd-41c9-bd79-a1b9dba01c55",
+      "name": "Parse Event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2e2ac0ea-7a1c-4e5b-9d20-000000000010",
+              "leftValue": "={{ $json.route === 'apply' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fa0eb3ae-be12-4634-aaca-31e702406f3c",
+      "name": "Apply?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1568,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "PASTE_GM_APPLY_PAYMENT_WORKFLOW_ID",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "sheet_id": "={{ $('Parse Event').first().json.apply.sheet_id }}",
+            "member_id": "={{ $('Parse Event').first().json.apply.member_id }}",
+            "plan": "={{ $('Parse Event').first().json.apply.plan }}",
+            "amount": "={{ $('Parse Event').first().json.apply.amount }}",
+            "method": "stripe",
+            "date": "",
+            "source": "stripe",
+            "external_ref": "={{ $('Parse Event').first().json.apply.external_ref }}",
+            "mode": "renewal",
+            "notify": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "sheet_id",
+              "displayName": "sheet_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "member_id",
+              "displayName": "member_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "plan",
+              "displayName": "plan",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "amount",
+              "displayName": "amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "method",
+              "displayName": "method",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "external_ref",
+              "displayName": "external_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "mode",
+              "displayName": "mode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "notify",
+              "displayName": "notify",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "eafc76a7-9811-4d9d-934f-204313b435a1",
+      "name": "Apply Payment",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1792,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// GM Apply Payment answers { payment_id, new_expiry, check } on success or { error } when it could not record the payment.\n\nconst str = (v) => String(v === undefined || v === null ? \"\" : v).trim();\nconst WORKFLOW = \"GM Stripe Listener\";\n// Builds the Log row and the operator email for a problem. Returned as ONE item.\nfunction problem(memberId, eventId, what, operatorEmail) {\n  const detail = (what + \" (event \" + (eventId || \"unknown\") + \")\").replace(/\\s+/g, \" \").slice(0, 300);\n  const out = { route: \"log\", time: new Date().toISOString(), workflow: WORKFLOW, member_id: memberId, action: \"payment\", channel: \"stripe\", result: \"error\", detail: detail };\n  out.send_email = operatorEmail !== \"\";\n  out.operator_email = operatorEmail;\n  out.subject = \"GM error \\u2014 \" + WORKFLOW;\n  out.body = [\n    \"A Stripe payment could not be applied.\",\n    \"\",\n    \"What went wrong: \" + what,\n    \"Stripe event id: \" + (eventId || \"unknown\"),\n    \"Member id received: \" + (memberId || \"(none)\"),\n    \"\",\n    \"Find the payment in the Stripe dashboard with this event id, then record it by hand if it is real.\",\n  ].join(\"\\n\");\n  if (operatorEmail === \"\") out.detail = (out.detail + \" | no operator_email in Settings, no email sent\").slice(0, 400);\n  return out;\n}\n\nconst p = $('Parse Event').first().json;\nconst ctx = p.ctx || {};\nconst r = ($input.first() && $input.first().json) || {};\nif (!r.error && r.payment_id) return [];\nconst what = \"GM Apply Payment failed: \" + (str(r.error) || \"it returned no payment id. Check the Executions list.\");\nreturn [{ json: problem(str(ctx.member_id), str(ctx.event_id), what, str(ctx.operator_email)) }];\n"
+      },
+      "id": "fbc749e0-a718-43fb-9514-88fd3bf15793",
+      "name": "Check Apply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Both the apply path (only when it failed) and the skip/error path arrive here.\nreturn $input.all();\n"
+      },
+      "id": "8f133a9f-de2b-43d8-959b-d589ab610dc3",
+      "name": "Outcome",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Config').first().json.sheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "time": "={{ $json.time }}",
+            "workflow": "={{ $json.workflow }}",
+            "member_id": "={{ $json.member_id }}",
+            "action": "={{ $json.action }}",
+            "channel": "={{ $json.channel }}",
+            "result": "={{ $json.result }}",
+            "detail": "={{ $json.detail }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "member_id",
+              "displayName": "member_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "channel",
+              "displayName": "channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "result",
+              "displayName": "result",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "detail",
+              "displayName": "detail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "885ca0dc-c527-4de3-a098-9f212547be2b",
+      "name": "Append Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2464,
+        96
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e3779b10-7a1c-4e5b-9d20-000000000016",
+              "leftValue": "={{ $('Outcome').first().json.send_email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2e1ebc24-5ee3-45b9-b774-803c5f7a3f93",
+      "name": "Send Email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2688,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Outcome').first().json.operator_email }}",
+        "subject": "={{ $('Outcome').first().json.subject }}",
+        "emailType": "text",
+        "message": "={{ $('Outcome').first().json.body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "a56f9382-a32a-4dc7-8cd2-e30d895d01a3",
+      "name": "Email Operator",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2912,
+        0
+      ],
+      "webhookId": "e8d4b2a1-5c3f-4a96-b7e0-1f2a3c4d5e6f",
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Stripe Webhook": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Read Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Settings": {
+      "main": [
+        [
+          {
+            "node": "Read Members",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Members": {
+      "main": [
+        [
+          {
+            "node": "Read Plans",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Plans": {
+      "main": [
+        [
+          {
+            "node": "Read Payments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Payments": {
+      "main": [
+        [
+          {
+            "node": "Parse Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Event": {
+      "main": [
+        [
+          {
+            "node": "Apply?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply?": {
+      "main": [
+        [
+          {
+            "node": "Apply Payment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply Payment": {
+      "main": [
+        [
+          {
+            "node": "Check Apply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Apply": {
+      "main": [
+        [
+          {
+            "node": "Outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Outcome": {
+      "main": [
+        [
+          {
+            "node": "Append Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Log": {
+      "main": [
+        [
+          {
+            "node": "Send Email?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Email?": {
+      "main": [
+        [
+          {
+            "node": "Email Operator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "PASTE_GM_ERROR_HANDLER_WORKFLOW_ID",
+    "callerPolicy": "workflowsFromSameOwner",
+    "executionTimeout": -1,
+    "redactCallerExecutions": true
+  },
+  "meta": {}
+}
