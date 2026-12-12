@@ -8,3 +8,4 @@ client_secret*.json
 *.mp4
 *.mov
 *.webm
+02-gym-manager/video/out/

@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gym membership manager: explainer scenes</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1280px; height: 720px; overflow: hidden; background: #0f1b2d; }
+body { font-family: "Segoe UI", Arial, Helvetica, sans-serif; color: #f4f1ea; }
+.scene { display: none; position: relative; width: 1280px; height: 720px; overflow: hidden; background: #0f1b2d; }
+.scene.active { display: block; }
+.tag { position: absolute; top: 28px; left: 48px; font-size: 24px; font-weight: 700; color: #f4a259; letter-spacing: 1px; text-transform: uppercase; }
+.step { position: absolute; top: 28px; right: 48px; font-size: 24px; color: #8fa3bf; }
+.stage { position: absolute; top: 80px; left: 48px; width: 1184px; height: 500px; display: flex; align-items: center; justify-content: center; gap: 36px; }
+.caption { position: absolute; left: 0; bottom: 0; width: 1280px; height: 120px; padding: 0 56px; display: flex; align-items: center; font-size: 32px; line-height: 1.3; font-weight: 600; background: #f4a259; color: #0f1b2d; }
+
+/* big text */
+h1 { font-size: 72px; line-height: 1.1; }
+h2 { font-size: 44px; line-height: 1.15; }
+.accent { color: #f4a259; }
+.muted { color: #8fa3bf; }
+
+/* phone */
+.phone { width: 380px; height: 490px; border-radius: 36px; background: #1b2b45; border: 6px solid #33466a; overflow: hidden; display: flex; flex-direction: column; flex: none; }
+.phone-head { background: #1f8a5b; color: #fff; padding: 14px 20px; font-size: 24px; font-weight: 700; }
+.phone-head small { display: block; font-size: 18px; font-weight: 400; opacity: 0.85; }
+.chat { flex: 1; padding: 18px 16px; background: #e8e1d3; display: flex; flex-direction: column; justify-content: flex-start; gap: 10px; }
+.bubble { align-self: flex-start; max-width: 92%; background: #ffffff; color: #1d2a3a; border-radius: 4px 18px 18px 18px; padding: 12px 16px; font-size: 22px; line-height: 1.3; }
+.bubble .time { display: block; text-align: right; font-size: 15px; color: #7b8794; margin-top: 4px; }
+.bubble .pay { display: inline-block; margin-top: 6px; background: #635bff; color: #fff; border-radius: 8px; padding: 4px 10px; font-size: 20px; font-weight: 700; }
+
+/* cards: email, form, sheet */
+.card { background: #f4f1ea; color: #1d2a3a; border-radius: 16px; padding: 16px 24px; flex: none; }
+.card h3 { font-size: 28px; margin-bottom: 12px; }
+.field { margin-bottom: 6px; }
+.field label { display: block; font-size: 18px; color: #6b7785; }
+.field .box { color: #1d2a3a; border: 2px solid #b9c2cf; border-radius: 8px; background: #fff; padding: 4px 12px; font-size: 24px; }
+.btn { display: inline-block; background: #1f8a5b; color: #fff; border-radius: 10px; padding: 10px 26px; font-size: 24px; font-weight: 700; margin-top: 6px; }
+.email { width: 640px; }
+.email .subj { font-size: 24px; font-weight: 700; padding-bottom: 10px; border-bottom: 2px solid #d7dde6; margin-bottom: 10px; }
+.email .meta { font-size: 18px; color: #6b7785; margin-bottom: 10px; }
+.email ul { list-style: none; font-size: 22px; line-height: 1.35; }
+.email li b { color: #0f1b2d; }
+.email .sum { margin-top: 8px; padding: 8px 14px; background: #fff3e0; border-left: 6px solid #f4a259; font-size: 21px; line-height: 1.35; }
+.sheet { background: #fff; color: #1d2a3a; border-radius: 12px; overflow: hidden; flex: none; border: 2px solid #b9c2cf; }
+.sheet .tab { background: #1f8a5b; color: #fff; padding: 8px 16px; font-size: 22px; font-weight: 700; }
+.sheet table { border-collapse: collapse; font-size: 21px; }
+.sheet th { background: #e6ecf3; text-align: left; padding: 6px 12px; font-size: 18px; color: #4a5a70; }
+.sheet td { padding: 8px 12px; border-top: 1px solid #d7dde6; white-space: nowrap; }
+.sheet tr.new td { background: #fff3c4; font-weight: 700; }
+.arrow { font-size: 64px; color: #f4a259; flex: none; }
+.chip { display: inline-block; background: #1b2b45; border: 2px solid #33466a; border-radius: 30px; padding: 10px 24px; font-size: 28px; font-weight: 700; margin: 8px; }
+.chip.hot { background: #f4a259; color: #0f1b2d; border-color: #f4a259; }
+.col { display: flex; flex-direction: column; gap: 18px; align-items: center; }
+.badge { background: #1b2b45; border: 2px solid #f4a259; color: #f4a259; border-radius: 12px; padding: 8px 18px; font-size: 26px; font-weight: 700; }
+.pillar { width: 360px; background: #1b2b45; border: 2px solid #33466a; border-radius: 18px; padding: 26px; min-height: 300px; flex: none; }
+.pillar h3 { font-size: 32px; color: #f4a259; margin-bottom: 14px; }
+.pillar p { font-size: 25px; line-height: 1.35; margin-bottom: 12px; }
+.pillar .code { background: #0f1b2d; border-radius: 8px; padding: 6px 12px; font-family: Consolas, "Courier New", monospace; font-size: 22px; color: #9be3b8; display: inline-block; }
+.stripe { width: 360px; background: #fff; color: #1d2a3a; border-radius: 16px; padding: 24px; flex: none; text-align: center; }
+.stripe .ok { font-size: 28px; font-weight: 700; color: #1f8a5b; margin-bottom: 8px; }
+.stripe .amt { font-size: 56px; font-weight: 800; }
+.stripe .tiny { font-size: 20px; color: #6b7785; margin-top: 6px; }
+.list { font-size: 40px; line-height: 1.7; }
+.list li { list-style: none; }
+.list li::before { content: "\2022  "; color: #f4a259; font-weight: 800; }
+</style>
+</head>
+<body>
+
+<section class="scene" id="scene-1">
+  <div class="tag">Iron Oak Fitness</div><div class="step">1 / 10</div>
+  <div class="stage"><div class="col" style="text-align:center">
+    <h1>Gym membership manager</h1>
+    <h2 class="accent">an n8n automation</h2>
+    <div><span class="chip">WhatsApp</span><span class="chip">Stripe</span><span class="chip">Google Sheets</span><span class="chip">Email</span></div>
+  </div></div>
+  <p class="caption">Gym membership manager: an n8n automation that runs a gym's renewals, payments and daily report.</p>
+</section>
+
+<section class="scene" id="scene-2">
+  <div class="tag">The problem</div><div class="step">2 / 10</div>
+  <div class="stage"><div class="col" style="align-items:flex-start">
+    <h2>A small gym owner's week</h2>
+    <ul class="list">
+      <li>Members forget to renew</li>
+      <li>Payments are chased by hand</li>
+      <li>No daily overview of who has paid</li>
+    </ul>
+  </div></div>
+  <p class="caption">Missed renewals, payments chased by hand, and no daily overview of the gym.</p>
+</section>
+
+<section class="scene" id="scene-3">
+  <div class="tag">New member</div><div class="step">3 / 10</div>
+  <div class="stage">
+    <div class="phone">
+      <div class="phone-head">New member form<small>opened on the phone</small></div>
+      <div class="chat" style="background:#f4f1ea">
+        <div class="field"><label>Name</label><div class="box">Noah Patel</div></div>
+        <div class="field"><label>Phone</label><div class="box">+44 7700 900121</div></div>
+        <div class="field"><label>Plan</label><div class="box">Monthly</div></div>
+        <div><span class="btn">Submit</span></div>
+      </div>
+    </div>
+    <div class="arrow">&#10140;</div>
+    <div class="sheet">
+      <div class="tab">Members</div>
+      <table>
+        <tr><th>member_id</th><th>name</th><th>plan</th><th>expiry_date</th><th>status</th></tr>
+        <tr class="new"><td>M0021</td><td>Noah Patel</td><td>Monthly</td><td>2027-01-14</td><td>active</td></tr>
+      </table>
+    </div>
+  </div>
+  <p class="caption">A new member fills in the phone form, and a row appears in the Members sheet.</p>
+</section>
+
+<section class="scene" id="scene-4">
+  <div class="tag">Welcome message</div><div class="step">4 / 10</div>
+  <div class="stage">
+    <div class="phone">
+      <div class="phone-head">Iron Oak Fitness<small>WhatsApp</small></div>
+      <div class="chat">
+        <div class="bubble">Hi Noah, welcome to Iron Oak Fitness! Your Monthly membership is active until 14 Jan 2027. See you at the gym.<span class="time">09:00</span></div>
+      </div>
+    </div>
+    <div class="col" style="align-items:flex-start">
+      <div class="badge">Sent automatically</div>
+      <h2>No one has to type it</h2>
+      <p class="muted" style="font-size:28px">Only sent if the member gave consent.</p>
+    </div>
+  </div>
+  <p class="caption">The member gets a welcome WhatsApp message straight away, with their plan and expiry date.</p>
+</section>
+
+<section class="scene" id="scene-5">
+  <div class="tag">Daily Check</div><div class="step">5 / 10</div>
+  <div class="stage">
+    <div class="col" style="align-items:flex-start">
+      <div class="badge">2 days before expiry</div>
+      <h2>Every morning the system checks the Members sheet</h2>
+    </div>
+    <div class="phone">
+      <div class="phone-head">Iron Oak Fitness<small>WhatsApp</small></div>
+      <div class="chat">
+        <div class="bubble">Hi Oliver, your Iron Oak Fitness membership ends on 17 Dec 2026. The renewal fee is 40 GBP. Pay online: <span class="pay">Stripe payment link</span> Thank you!<span class="time">09:00</span></div>
+      </div>
+    </div>
+  </div>
+  <p class="caption">Daily Check: two days before expiry, a WhatsApp reminder goes out with a Stripe payment link.</p>
+</section>
+
+<section class="scene" id="scene-6">
+  <div class="tag">Online payment</div><div class="step">6 / 10</div>
+  <div class="stage" style="gap:24px">
+    <div class="stripe">
+      <div class="ok">Payment successful</div>
+      <div class="amt">40 GBP</div>
+      <div class="tiny">Ryan Cooper, Monthly</div>
+    </div>
+    <div class="arrow">&#10140;</div>
+    <div class="col">
+      <div class="sheet">
+        <div class="tab">Payments</div>
+        <table>
+          <tr><th>member_id</th><th>amount</th><th>method</th><th>new_expiry</th></tr>
+          <tr class="new"><td>M0018</td><td>40 GBP</td><td>card</td><td>2027-01-28</td></tr>
+        </table>
+      </div>
+      <div class="sheet">
+        <div class="tab">Members</div>
+        <table>
+          <tr><th>name</th><th>expiry_date</th></tr>
+          <tr class="new"><td>Ryan Cooper</td><td>2026-12-29 &#10140; 2027-01-28</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <p class="caption">The member pays online: a Payments row is added and the expiry date moves forward.</p>
+</section>
+
+<section class="scene" id="scene-7">
+  <div class="tag">Cash at the desk</div><div class="step">7 / 10</div>
+  <div class="stage">
+    <div class="card" style="width:460px">
+      <h3>Record Payment</h3>
+      <div class="field"><label>Member ID</label><div class="box">M0002</div></div>
+      <div class="field"><label>Plan</label><div class="box">Monthly</div></div>
+      <div class="field"><label>Amount</label><div class="box">40</div></div>
+      <div class="field"><label>Method</label><div class="box">cash</div></div>
+      <span class="btn">Submit</span>
+    </div>
+    <div class="arrow">&#10140;</div>
+    <div class="card" style="width:420px">
+      <h3>Payment recorded</h3>
+      <p style="font-size:28px;line-height:1.4">Amelia Clarke is now active until <b>15 Jan 2027</b>.</p>
+      <p style="font-size:22px;margin-top:10px;color:#4a5a70">The same sheet and the same message as an online payment.</p>
+    </div>
+  </div>
+  <p class="caption">Cash at the desk: staff fill in the Record Payment form, and the expiry date updates.</p>
+</section>
+
+<section class="scene" id="scene-8">
+  <div class="tag">08:00 morning report</div><div class="step">8 / 10</div>
+  <div class="stage" style="gap:28px">
+    <div class="card email">
+      <div class="subj">Morning report — Iron Oak Fitness — 15 Dec 2026</div>
+      <div class="meta">To: owner@example.com</div>
+      <ul>
+        <li>Active: <b>15</b></li>
+        <li>Expiring this week: <b>10</b></li>
+        <li>Unpaid: <b>4</b></li>
+        <li>Consider marking as left: <b>Sophie Turner</b></li>
+        <li>Collected yesterday: <b>150 GBP</b></li>
+        <li>Collected this month: <b>190 GBP</b></li>
+        <li>Underpaid: <b>none</b></li>
+      </ul>
+      <div class="sum">Gemini summary: 15 members are active and 10 memberships end this week. 4 members are unpaid. 150 GBP was collected yesterday.</div>
+    </div>
+    <div class="phone" style="width:340px;height:460px">
+      <div class="phone-head">Iron Oak Fitness<small>WhatsApp to the owner</small></div>
+      <div class="chat">
+        <div class="bubble">Good morning Sam: 15 active, 10 expiring this week, 4 unpaid. Full report in your email.<span class="time">08:00</span></div>
+      </div>
+    </div>
+  </div>
+  <p class="caption">At 08:00 the owner gets the report email with a Gemini summary, plus a short WhatsApp.</p>
+</section>
+
+<section class="scene" id="scene-9">
+  <div class="tag">Safety</div><div class="step">9 / 10</div>
+  <div class="stage" style="gap:20px;align-items:flex-start;padding-top:10px">
+    <div class="pillar">
+      <h3>Test mode</h3>
+      <p>On by default. Messages go to the operator, not to members.</p>
+      <span class="code">test_mode = yes</span>
+    </div>
+    <div class="pillar">
+      <h3>Error Handler</h3>
+      <p>If a workflow fails, the operator gets an email straight away.</p>
+      <span class="code">operator@example.com</span>
+    </div>
+    <div class="pillar">
+      <h3>No secrets in files</h3>
+      <p>Keys and tokens stay in n8n credentials, never in the project files.</p>
+      <span class="code">credentials live in n8n</span>
+    </div>
+  </div>
+  <p class="caption">Safety: test mode is on by default, the Error Handler emails the operator, and no secrets are in files.</p>
+</section>
+
+<section class="scene" id="scene-10">
+  <div class="tag">Built with</div><div class="step">10 / 10</div>
+  <div class="stage"><div class="col" style="text-align:center">
+    <div>
+      <span class="chip hot">n8n</span><span class="chip">Google Sheets</span><span class="chip">WhatsApp Cloud API</span>
+    </div>
+    <div>
+      <span class="chip">Stripe</span><span class="chip">Gmail</span><span class="chip">Google Gemini</span>
+    </div>
+    <h2 style="margin-top:24px">Gym membership manager</h2>
+  </div></div>
+  <p class="caption">Explainer built from sample data (the made-up Iron Oak Fitness gym).</p>
+</section>
+
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var n = parseInt(q.get("scene"), 10);
+  if (!(n >= 1 && n <= 10)) n = 1;
+  document.getElementById("scene-" + n).className += " active";
+})();
+</script>
+</body>
+</html>
